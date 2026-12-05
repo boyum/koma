@@ -18,7 +18,8 @@ import {
   type GrabFormat,
   type VideoMeta,
 } from '@/lib/frames'
-import { Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Download, Loader2, Star } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 type Phase = 'idle' | 'loading' | 'ready' | 'error'
@@ -495,6 +496,35 @@ export function Studio() {
               onSeek={seekToFrame}
             />
 
+            <div className="flex gap-2 sm:hidden">
+              <ActionButton
+                onClick={() => void downloadFrame(frame)}
+                disabled={busyFrame || exportState.running}
+                className="flex-1"
+              >
+                {busyFrame ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="size-4" aria-hidden="true" />
+                )}
+                Download frame
+              </ActionButton>
+              <ActionButton
+                variant={picks.includes(frame) ? 'ink' : 'outline'}
+                onClick={() => togglePick(frame)}
+                aria-pressed={picks.includes(frame)}
+                className="px-3"
+              >
+                <Star
+                  className={cn('size-4', picks.includes(frame) && 'fill-yamabuki text-yamabuki')}
+                  aria-hidden="true"
+                />
+                <span className="sr-only">
+                  {picks.includes(frame) ? 'Remove pick' : 'Pick frame'}
+                </span>
+              </ActionButton>
+            </div>
+
             <Filmstrip
               frames={stripWindow.frames}
               frame={frame}
@@ -510,7 +540,7 @@ export function Studio() {
               windowEnd={stripWindow.end}
             />
 
-            <p className="px-1 pb-2 text-[11px] leading-relaxed text-ink-soft">
+            <p className="hidden px-1 pb-2 text-[11px] leading-relaxed text-ink-soft sm:block">
               <span className="font-mono">←</span> <span className="font-mono">→</span> step a frame,
               hold <span className="font-mono">shift</span> for ten,{' '}
               <span className="font-mono">space</span> plays,{' '}

@@ -89,7 +89,7 @@ export function Stage({
           height={height || 9}
           aria-label="Current video frame"
           role="img"
-          className="block max-h-[46vh] w-full rounded-lg object-contain sm:max-h-[56vh]"
+          className="block max-h-[38vh] w-full rounded-lg object-contain sm:max-h-[48vh]"
           style={{ aspectRatio: width && height ? `${width} / ${height}` : '16 / 9' }}
         />
       </div>
