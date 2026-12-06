@@ -42,14 +42,28 @@ export function Stage({
     if (!video || playing) return
     let cancelled = false
     const target = frameToTime(frame, fps, duration)
+    const probe = video as HTMLVideoElement & {
+      requestVideoFrameCallback?: (cb: () => void) => number
+      cancelVideoFrameCallback?: (handle: number) => void
+    }
 
     if (video.readyState >= 2 && Math.abs(video.currentTime - target) < 0.0005) {
       draw()
       return
     }
 
+    let frameHandle = 0
     const onSeeked = () => {
-      if (!cancelled) draw()
+      if (cancelled) return
+      // iOS Safari reports `seeked` before the frame is composited, so the
+      // presentation callback is what guarantees we paint the right frame.
+      if (typeof probe.requestVideoFrameCallback === 'function') {
+        frameHandle = probe.requestVideoFrameCallback(() => {
+          if (!cancelled) draw()
+        })
+        return
+      }
+      draw()
     }
     video.addEventListener('seeked', onSeeked)
     try {
@@ -60,6 +74,9 @@ export function Stage({
     return () => {
       cancelled = true
       video.removeEventListener('seeked', onSeeked)
+      if (frameHandle && probe.cancelVideoFrameCallback) {
+        probe.cancelVideoFrameCallback(frameHandle)
+      }
     }
   }, [video, frame, fps, duration, playing, draw])
 

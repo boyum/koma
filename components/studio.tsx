@@ -7,7 +7,7 @@ import { ActionButton } from '@/components/primitives'
 import { Stage } from '@/components/stage'
 import { Timeline } from '@/components/timeline'
 import { Transport } from '@/components/transport'
-import { ExportCancelled, downloadBlob, exportFramesAsZip } from '@/lib/export'
+import { ExportCancelled, exportFramesAsZip, saveBlob } from '@/lib/export'
 import {
   computeWindow,
   createFrameGrabber,
@@ -296,7 +296,7 @@ export function Studio() {
       try {
         const blob = await grabber.grabBlob(target, meta.fps, meta.duration, { format, quality })
         const extension = format === 'image/png' ? 'png' : 'jpg'
-        downloadBlob(blob, `${baseName}_${String(target).padStart(6, '0')}.${extension}`)
+        await saveBlob(blob, `${baseName}_${String(target).padStart(6, '0')}.${extension}`)
       } catch {
         setNotice('That frame could not be encoded.')
       } finally {
@@ -322,7 +322,7 @@ export function Studio() {
           onProgress: (done, total) => setExportState({ running: true, done, total }),
           shouldCancel: () => cancelRef.current,
         })
-        downloadBlob(blob, `${baseName}_${frames.length}-frames.zip`)
+        await saveBlob(blob, `${baseName}_${frames.length}-frames.zip`)
       } catch (caught) {
         if (!(caught instanceof ExportCancelled)) {
           setNotice('The export could not be completed.')
@@ -426,8 +426,10 @@ export function Studio() {
         </div>
       </header>
 
+      {/* iOS Safari will not decode a video that is clipped to a pixel or fully
+          transparent, so both decoders stay laid out at a real size off-screen. */}
       <div
-        className="pointer-events-none fixed left-0 top-0 size-px overflow-hidden opacity-0"
+        className="pointer-events-none fixed -left-[9999px] top-0 h-[180px] w-[320px] overflow-hidden"
         aria-hidden="true"
       >
         <video
@@ -435,9 +437,17 @@ export function Studio() {
           src={source?.url}
           playsInline
           preload="auto"
+          disablePictureInPicture
           onEnded={() => setPlaying(false)}
         />
-        <video ref={workerRef} src={source?.url} muted playsInline preload="auto" />
+        <video
+          ref={workerRef}
+          src={source?.url}
+          muted
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+        />
       </div>
 
       {phase === 'idle' || phase === 'error' ? (

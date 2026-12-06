@@ -1,5 +1,6 @@
 import { Zip, ZipPassThrough } from 'fflate'
 import type { GrabFormat } from './frames'
+import { isAppleMobile } from './platform'
 
 export type ExportOptions = {
   frames: number[]
@@ -67,10 +68,42 @@ export function downloadBlob(blob: Blob, filename: string) {
   anchor.href = url
   anchor.download = filename
   anchor.rel = 'noopener'
+  anchor.style.display = 'none'
   document.body.appendChild(anchor)
   anchor.click()
-  anchor.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 20000)
+
+  // iOS Safari keeps reading the blob URL while its download manager writes the
+  // file. Revoking the URL (or dropping the anchor) too early leaves the
+  // download stuck at "downloading" forever, so both outlive the click.
+  let released = false
+  const release = () => {
+    if (released) return
+    released = true
+    anchor.remove()
+    URL.revokeObjectURL(url)
+  }
+  window.addEventListener('pagehide', release, { once: true })
+  setTimeout(release, 5 * 60 * 1000)
+}
+
+/**
+ * iOS Safari's download manager is unreliable for large blobs, so hand the file
+ * to the share sheet ("Save to Files") when the platform offers it. Falls back
+ * to a normal download whenever sharing is unavailable or not permitted.
+ */
+export async function saveBlob(blob: Blob, filename: string): Promise<void> {
+  if (isAppleMobile() && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' })
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] })
+        return
+      } catch (error) {
+        if ((error as DOMException | undefined)?.name === 'AbortError') return
+      }
+    }
+  }
+  downloadBlob(blob, filename)
 }
 
 export function buildRange(from: number, to: number, step: number, frameCount: number): number[] {
