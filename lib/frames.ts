@@ -1,3 +1,4 @@
+import { isAppleMobile } from './platform'
 export const STANDARD_RATES = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 120]
 
 export type GrabFormat = 'image/png' | 'image/jpeg'
@@ -69,6 +70,16 @@ export function frameDigits(frameCount: number): number {
 
 export function padFrame(frame: number, frameCount: number): string {
   return String(frame).padStart(frameDigits(frameCount), '0')
+}
+
+let presentationWait: boolean | null = null
+function needsPresentationWait(): boolean {
+  if (presentationWait === null) {
+    const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent
+    presentationWait =
+      isAppleMobile() || (/AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg|Android/.test(ua))
+  }
+  return presentationWait
 }
 
 export function waitForEvent(target: EventTarget, event: string, timeout = 8000): Promise<void> {
@@ -336,9 +347,11 @@ export function createFrameGrabber(video: HTMLVideoElement) {
           // iOS Safari fires `seeked` before the new frame reaches the
           // compositor, so painting immediately captures the previous frame.
           // The presentation callback lands once the frame is actually ready.
-          if (typeof probe.requestVideoFrameCallback === 'function') {
+          // Only WebKit needs this; Chromium never fires the callback for an
+          // off-screen paused video, so waiting there just burns the timeout.
+          if (needsPresentationWait() && typeof probe.requestVideoFrameCallback === 'function') {
             frameHandle = probe.requestVideoFrameCallback(() => finish())
-            setTimeout(finish, 600)
+            setTimeout(finish, 300)
             return
           }
           finish()

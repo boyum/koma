@@ -163,7 +163,7 @@ function StudioInner() {
               </ToolButton>
               <Segmented
                 label="Frame interval"
-                className="min-w-0 flex-1 sm:max-w-60 sm:flex-none"
+                className="min-w-0 flex-1 sm:w-60 sm:flex-none"
                 value={state.density}
                 options={DENSITIES}
                 onChange={(density) => engine.setDensity(density)}
@@ -223,9 +223,6 @@ function StudioInner() {
                     style={{ width: `${(progress.done / progress.total) * 100}%` }}
                   />
                 </div>
-                <span className="tabular pointer-events-none absolute right-2 top-full mt-1 rounded bg-paper/90 px-1.5 font-mono text-xs leading-5 text-ink-soft">
-                  {progress.done} / {progress.total}
-                </span>
               </>
             ) : null}
           </header>

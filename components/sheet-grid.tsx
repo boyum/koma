@@ -101,7 +101,8 @@ class Visibility {
 }
 
 type CellItem = { cell: Cell; index: number; picked: boolean }
-type Group = { source: Source; items: CellItem[] }
+/** A video, or a run of consecutive photos shown as one section. */
+type Group = { key: string; sources: Source[]; isPhoto: boolean; items: CellItem[] }
 
 const GridCell = memo(function GridCell({
   cell,
@@ -197,7 +198,7 @@ export function SheetGrid({
 }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
-  const [removing, setRemoving] = useState<Source | null>(null)
+  const [removing, setRemoving] = useState<Source[] | null>(null)
 
   const tracker = useMemo(() => new Visibility((keys) => engine.prioritize(keys)), [engine])
   useEffect(() => () => tracker.dispose(), [tracker])
@@ -303,20 +304,25 @@ export function SheetGrid({
       else pickedFrames.set(ref.sourceId, [ref.frame])
     }
     const result: Group[] = []
-    let current: Group | null = null
+    let current = null as Group | null
     cells.forEach((cell, index) => {
-      if (!current || current.source.id !== cell.sourceId) {
-        const source = byId.get(cell.sourceId)
-        if (!source) {
-          current = null
-          return
-        }
-        current = { source, items: [] }
+      const source = byId.get(cell.sourceId)
+      if (!source) return
+      const isPhoto = source.kind === 'image'
+      const continues =
+        current !== null &&
+        (isPhoto
+          ? current.isPhoto
+          : !current.isPhoto && current.sources[0].id === source.id)
+      if (!continues) {
+        current = { key: source.id, sources: [source], isPhoto, items: [] }
         result.push(current)
+      } else if (current && isPhoto && !current.sources.includes(source)) {
+        current.sources.push(source)
       }
       const frames = pickedFrames.get(cell.sourceId)
       const picked = frames ? frames.some((f) => f >= cell.frame && f < cell.spanEnd) : false
-      current.items.push({ cell, index, picked })
+      current?.items.push({ cell, index, picked })
     })
     return result
   }, [sources, cells, picks])
@@ -331,20 +337,27 @@ export function SheetGrid({
       className="pb-[calc(env(safe-area-inset-bottom)+88px)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
       style={{ touchAction: 'pan-y' }}
     >
-      {groups.map(({ source, items }) => {
-        const isPhoto = source.kind === 'image'
-        const aspect = source.width > 0 && source.height > 0 ? source.width / source.height : 4 / 3
+      {groups.map(({ key, sources: groupSources, isPhoto, items }) => {
+        const source = groupSources[0]
+        // Photos have mixed orientations, so they share a square tile.
+        const aspect = isPhoto
+          ? 1
+          : source.width > 0 && source.height > 0
+            ? source.width / source.height
+            : 16 / 9
+        const title = isPhoto ? 'Photos' : source.name
+        const removeLabel = isPhoto ? `Remove ${groupSources.length} photos` : `Remove ${source.name}`
         const rowHeight = cellWidth / aspect + GAP
         const chunks: CellItem[][] = []
         for (let i = 0; i < items.length; i += chunkSize) chunks.push(items.slice(i, i + chunkSize))
         return (
-          <section key={source.id} aria-label={source.name}>
+          <section key={key} aria-label={title}>
             <div className="flex h-11 items-center gap-2 pl-3 pr-1">
-              <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{source.name}</h2>
+              <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h2>
               <span className="tabular shrink-0 font-mono text-xs text-ink-soft">
-                {isPhoto ? 'Photo' : formatTime(source.duration ?? 0)}
+                {isPhoto ? groupSources.length : formatTime(source.duration ?? 0)}
               </span>
-              <ToolButton label={`Remove ${source.name}`} onClick={() => setRemoving(source)}>
+              <ToolButton label={removeLabel} onClick={() => setRemoving(groupSources)}>
                 <Trash2 className="size-[18px] text-ink-soft" />
               </ToolButton>
             </div>
@@ -380,11 +393,17 @@ export function SheetGrid({
       })}
       <ConfirmSheet
         open={removing !== null}
-        title={removing ? `Remove ${removing.name}?` : 'Remove?'}
+        title={
+          !removing
+            ? 'Remove?'
+            : removing.length === 1
+              ? `Remove ${removing[0].name}?`
+              : `Remove ${removing.length} photos?`
+        }
         confirmLabel="Remove"
         onClose={() => setRemoving(null)}
         onConfirm={() => {
-          if (removing) engine.removeSource(removing.id)
+          if (removing) for (const item of removing) engine.removeSource(item.id)
         }}
       />
     </div>

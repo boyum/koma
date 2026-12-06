@@ -454,9 +454,11 @@ export function Viewer({
         {isVideo ? (
           <div className="mb-2 flex items-baseline justify-between px-1 font-mono text-sm tabular-nums">
             <span>{formatTime(frame, fps)}</span>
-            <span className={cn(offset === 0 ? 'text-white/60' : 'text-yamabuki')} aria-label="Frames from cell">
-              {offsetLabel}
-            </span>
+            {offset !== 0 ? (
+              <span className="text-yamabuki" aria-label="Frames from cell">
+                {offsetLabel}
+              </span>
+            ) : null}
           </div>
         ) : null}
         {isVideo ? (
