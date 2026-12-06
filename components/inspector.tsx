@@ -10,9 +10,10 @@ import {
   type GrabFormat,
   type VideoMeta,
 } from '@/lib/frames'
+import { isAppleMobile } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { Download, Loader2, Star, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 export type ExportState = { running: boolean; done: number; total: number }
 
@@ -55,6 +56,12 @@ export function Inspector({
   const [from, setFrom] = useState(0)
   const [to, setTo] = useState(() => Math.min(meta.frameCount - 1, 9))
   const [rangeStep, setRangeStep] = useState(1)
+  const [appleMobile, setAppleMobile] = useState(false)
+
+  useEffect(() => setAppleMobile(isAppleMobile()), [])
+
+  // iOS caps how much a single tab can hold, and the ZIP is assembled in memory.
+  const heavyBatch = appleMobile ? 60 : 300
 
   const rangeFrames = useMemo(
     () => buildRange(from, to, rangeStep, meta.frameCount),
@@ -242,9 +249,10 @@ export function Inspector({
           ) : null}
         </div>
 
-        {rangeFrames.length > 300 ? (
+        {rangeFrames.length > heavyBatch ? (
           <p className="mt-2 text-[11px] leading-relaxed text-[#b7282e]">
-            {rangeFrames.length} frames is a big batch. Narrow the range or raise the step if the
+            {rangeFrames.length} frames is a big batch
+            {appleMobile ? ' for a phone or tablet' : ''}. Narrow the range or raise the step if the
             export stalls.
           </p>
         ) : null}

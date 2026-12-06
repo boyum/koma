@@ -86,7 +86,16 @@ export function waitForEvent(target: EventTarget, event: string, timeout = 8000)
 }
 
 export async function readVideoMeta(video: HTMLVideoElement) {
-  if (video.readyState < 1) await waitForEvent(video, 'loadedmetadata')
+  if (video.readyState < 1) {
+    // iOS Safari ignores preload="auto" and can sit at readyState 0 until the
+    // element is nudged, so ask for the data explicitly before waiting.
+    try {
+      video.load()
+    } catch {
+      /* ignore */
+    }
+    await waitForEvent(video, 'loadedmetadata', 12000)
+  }
 
   // Some containers report Infinity until the browser has probed the end.
   if (!Number.isFinite(video.duration) || video.duration <= 0) {
@@ -109,11 +118,22 @@ export async function readVideoMeta(video: HTMLVideoElement) {
       }
       setTimeout(finish, 2000)
     })
-    try {
-      video.currentTime = 0
-    } catch {
-      /* ignore */
-    }
+    await new Promise<void>((resolve) => {
+      let settled = false
+      const finish = () => {
+        if (settled) return
+        settled = true
+        video.removeEventListener('seeked', finish)
+        resolve()
+      }
+      video.addEventListener('seeked', finish)
+      try {
+        video.currentTime = 0
+      } catch {
+        finish()
+      }
+      setTimeout(finish, 2000)
+    })
   }
 
   return {
@@ -189,6 +209,24 @@ export async function detectFrameRate(video: HTMLVideoElement): Promise<number |
 
 export type FrameGrabber = ReturnType<typeof createFrameGrabber>
 
+function dataUrlToBlob(dataUrl: string): Blob | null {
+  const comma = dataUrl.indexOf(',')
+  if (comma < 0) return null
+  const header = dataUrl.slice(0, comma)
+  if (!header.includes(';base64')) return null
+  const mime = header.slice(5, header.indexOf(';')) || 'image/png'
+  try {
+    const binary = atob(dataUrl.slice(comma + 1))
+    const bytes = new Uint8Array(binary.length)
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index)
+    }
+    return new Blob([bytes], { type: mime })
+  } catch {
+    return null
+  }
+}
+
 /**
  * Serialises seek-and-capture work against a single video element. Every grab
  * waits for the previous one so the decoder is never asked for two frames at
@@ -202,26 +240,45 @@ export function createFrameGrabber(video: HTMLVideoElement) {
   function seek(time: number): Promise<void> {
     return new Promise((resolve) => {
       const run = async () => {
-        if (video.readyState < 1) await waitForEvent(video, 'loadedmetadata')
+        if (video.readyState < 1) await waitForEvent(video, 'loadedmetadata', 12000)
         if (video.readyState >= 2 && Math.abs(video.currentTime - time) < 0.0005) {
           resolve()
           return
         }
+        const probe = video as FrameCallbackVideo
         let settled = false
+        let frameHandle = 0
+        let timer: ReturnType<typeof setTimeout> | undefined
         const finish = () => {
           if (settled) return
           settled = true
-          video.removeEventListener('seeked', finish)
+          video.removeEventListener('seeked', onSeeked)
+          video.removeEventListener('error', finish)
+          if (timer) clearTimeout(timer)
+          if (frameHandle && probe.cancelVideoFrameCallback) {
+            probe.cancelVideoFrameCallback(frameHandle)
+          }
           resolve()
         }
-        video.addEventListener('seeked', finish)
+        const onSeeked = () => {
+          // iOS Safari fires `seeked` before the new frame reaches the
+          // compositor, so painting immediately captures the previous frame.
+          // The presentation callback lands once the frame is actually ready.
+          if (typeof probe.requestVideoFrameCallback === 'function') {
+            frameHandle = probe.requestVideoFrameCallback(() => finish())
+            setTimeout(finish, 600)
+            return
+          }
+          finish()
+        }
+        video.addEventListener('seeked', onSeeked)
+        video.addEventListener('error', finish)
+        timer = setTimeout(finish, 8000)
         try {
           video.currentTime = time
         } catch {
           finish()
-          return
         }
-        setTimeout(finish, 4000)
       }
       void run()
     })
@@ -246,9 +303,37 @@ export function createFrameGrabber(video: HTMLVideoElement) {
       canvas.width = width
       canvas.height = height
     }
-    if (!ctx) return canvas
+    if (!ctx || video.readyState < 2) return canvas
     ctx.drawImage(video, 0, 0, width, height)
     return canvas
+  }
+
+  function encode(format: GrabFormat, quality?: number): Promise<Blob> {
+    return new Promise<Blob>((resolve, reject) => {
+      let settled = false
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const settle = (blob: Blob | null) => {
+        if (settled) return
+        settled = true
+        if (timer) clearTimeout(timer)
+        if (blob) resolve(blob)
+        else reject(new Error('Frame could not be encoded'))
+      }
+      // iOS Safari can leave toBlob's callback pending on large canvases, which
+      // stalls a batch export forever. Fall back to a synchronous data URL.
+      timer = setTimeout(() => {
+        try {
+          settle(dataUrlToBlob(canvas.toDataURL(format, quality)))
+        } catch {
+          settle(null)
+        }
+      }, 5000)
+      try {
+        canvas.toBlob((blob) => settle(blob), format, quality)
+      } catch {
+        settle(null)
+      }
+    })
   }
 
   return {
@@ -263,19 +348,14 @@ export function createFrameGrabber(video: HTMLVideoElement) {
       return enqueue(async () => {
         await seek(frameToTime(frame, fps, duration))
         paint(options.maxWidth)
-        return new Promise<Blob>((resolve, reject) => {
-          canvas.toBlob(
-            (blob) => (blob ? resolve(blob) : reject(new Error('Frame could not be encoded'))),
-            options.format,
-            options.quality,
-          )
-        })
+        return encode(options.format, options.quality)
       })
     },
     grabDataUrl(frame: number, fps: number, duration: number, maxWidth: number): Promise<string> {
       return enqueue(async () => {
         await seek(frameToTime(frame, fps, duration))
         paint(maxWidth)
+        if (video.readyState < 2) return ''
         return canvas.toDataURL('image/jpeg', 0.72)
       })
     },

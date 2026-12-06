@@ -7,7 +7,7 @@ import { ActionButton } from '@/components/primitives'
 import { Stage } from '@/components/stage'
 import { Timeline } from '@/components/timeline'
 import { Transport } from '@/components/transport'
-import { ExportCancelled, downloadBlob, exportFramesAsZip } from '@/lib/export'
+import { ExportCancelled, exportFramesAsZip, saveBlob } from '@/lib/export'
 import {
   computeWindow,
   createFrameGrabber,
@@ -18,7 +18,8 @@ import {
   type GrabFormat,
   type VideoMeta,
 } from '@/lib/frames'
-import { Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { Download, Loader2, Star } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 type Phase = 'idle' | 'loading' | 'ready' | 'error'
@@ -295,7 +296,7 @@ export function Studio() {
       try {
         const blob = await grabber.grabBlob(target, meta.fps, meta.duration, { format, quality })
         const extension = format === 'image/png' ? 'png' : 'jpg'
-        downloadBlob(blob, `${baseName}_${String(target).padStart(6, '0')}.${extension}`)
+        await saveBlob(blob, `${baseName}_${String(target).padStart(6, '0')}.${extension}`)
       } catch {
         setNotice('That frame could not be encoded.')
       } finally {
@@ -321,7 +322,7 @@ export function Studio() {
           onProgress: (done, total) => setExportState({ running: true, done, total }),
           shouldCancel: () => cancelRef.current,
         })
-        downloadBlob(blob, `${baseName}_${frames.length}-frames.zip`)
+        await saveBlob(blob, `${baseName}_${frames.length}-frames.zip`)
       } catch (caught) {
         if (!(caught instanceof ExportCancelled)) {
           setNotice('The export could not be completed.')
@@ -425,8 +426,10 @@ export function Studio() {
         </div>
       </header>
 
+      {/* iOS Safari will not decode a video that is clipped to a pixel or fully
+          transparent, so both decoders stay laid out at a real size off-screen. */}
       <div
-        className="pointer-events-none fixed left-0 top-0 size-px overflow-hidden opacity-0"
+        className="pointer-events-none fixed -left-[9999px] top-0 h-[180px] w-[320px] overflow-hidden"
         aria-hidden="true"
       >
         <video
@@ -434,9 +437,17 @@ export function Studio() {
           src={source?.url}
           playsInline
           preload="auto"
+          disablePictureInPicture
           onEnded={() => setPlaying(false)}
         />
-        <video ref={workerRef} src={source?.url} muted playsInline preload="auto" />
+        <video
+          ref={workerRef}
+          src={source?.url}
+          muted
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+        />
       </div>
 
       {phase === 'idle' || phase === 'error' ? (
@@ -495,6 +506,35 @@ export function Studio() {
               onSeek={seekToFrame}
             />
 
+            <div className="flex gap-2 sm:hidden">
+              <ActionButton
+                onClick={() => void downloadFrame(frame)}
+                disabled={busyFrame || exportState.running}
+                className="flex-1"
+              >
+                {busyFrame ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="size-4" aria-hidden="true" />
+                )}
+                Download frame
+              </ActionButton>
+              <ActionButton
+                variant={picks.includes(frame) ? 'ink' : 'outline'}
+                onClick={() => togglePick(frame)}
+                aria-pressed={picks.includes(frame)}
+                className="px-3"
+              >
+                <Star
+                  className={cn('size-4', picks.includes(frame) && 'fill-yamabuki text-yamabuki')}
+                  aria-hidden="true"
+                />
+                <span className="sr-only">
+                  {picks.includes(frame) ? 'Remove pick' : 'Pick frame'}
+                </span>
+              </ActionButton>
+            </div>
+
             <Filmstrip
               frames={stripWindow.frames}
               frame={frame}
@@ -510,7 +550,7 @@ export function Studio() {
               windowEnd={stripWindow.end}
             />
 
-            <p className="px-1 pb-2 text-[11px] leading-relaxed text-ink-soft">
+            <p className="hidden px-1 pb-2 text-[11px] leading-relaxed text-ink-soft sm:block">
               <span className="font-mono">←</span> <span className="font-mono">→</span> step a frame,
               hold <span className="font-mono">shift</span> for ten,{' '}
               <span className="font-mono">space</span> plays,{' '}
