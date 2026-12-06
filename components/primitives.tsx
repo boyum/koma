@@ -1,16 +1,17 @@
 'use client'
 
 import { cn } from '@/lib/utils'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { LoaderCircle } from 'lucide-react'
+import type { ButtonHTMLAttributes } from 'react'
 
-type ActionVariant = 'primary' | 'ink' | 'outline' | 'quiet'
+type ActionVariant = 'primary' | 'ink' | 'outline' | 'quiet' | 'danger'
 
 const actionStyles: Record<ActionVariant, string> = {
-  primary:
-    'bg-shu text-white shadow-[0_2px_0_0_#b94a00] hover:bg-[#d95a01] active:shadow-none',
-  ink: 'bg-ink text-paper shadow-[0_2px_0_0_#0d1524] hover:bg-[#2b3c5b] active:shadow-none',
+  primary: 'bg-shu text-white hover:bg-[#d95a01]',
+  ink: 'bg-ink text-paper hover:bg-[#2b3c5b]',
   outline: 'border border-line bg-white text-ink hover:bg-paper-2',
   quiet: 'text-ink-soft hover:bg-paper-2 hover:text-ink',
+  danger: 'bg-destructive text-white hover:bg-[#9d2227]',
 }
 
 export function ActionButton({
@@ -23,7 +24,7 @@ export function ActionButton({
     <button
       type="button"
       className={cn(
-        'inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-[background-color,box-shadow,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-40',
+        'inline-flex h-12 items-center justify-center gap-2 rounded-xl px-5 text-base font-semibold transition-colors duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-40',
         actionStyles[variant],
         className,
       )}
@@ -38,15 +39,18 @@ export function ToolButton({
   label,
   className,
   children,
+  pressed,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; pressed?: boolean }) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
+      aria-pressed={pressed}
       className={cn(
-        'inline-flex size-11 items-center justify-center rounded-xl text-ink transition-colors duration-150 hover:bg-paper-2 active:translate-y-px disabled:pointer-events-none disabled:opacity-30',
+        'inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-ink transition-colors duration-150 hover:bg-paper-2 active:translate-y-px disabled:pointer-events-none disabled:opacity-30',
+        pressed && 'bg-yamabuki/30 hover:bg-yamabuki/40',
         className,
       )}
       {...props}
@@ -56,30 +60,29 @@ export function ToolButton({
   )
 }
 
-export function SectionLabel({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <h2 className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-ink-soft">
-        {children}
-      </h2>
-      {hint ? <span className="font-mono text-[10px] text-ink-soft/70">{hint}</span> : null}
-    </div>
-  )
+export function Spinner({ className }: { className?: string }) {
+  return <LoaderCircle aria-hidden className={cn('size-4 animate-spin', className)} />
 }
 
-export function Segmented<T extends string>({
+export function Segmented<T extends string | number>({
   value,
   options,
   onChange,
   label,
+  className,
 }: {
   value: T
   options: { value: T; label: string }[]
   onChange: (value: T) => void
   label: string
+  className?: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex gap-1 rounded-xl bg-paper-2 p-1">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn('flex rounded-xl bg-paper-2 p-0.5', className)}
+    >
       {options.map((option) => {
         const active = option.value === value
         return (
@@ -90,7 +93,7 @@ export function Segmented<T extends string>({
             aria-checked={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              'h-9 flex-1 rounded-lg text-xs font-semibold transition-colors duration-150',
+              'tabular h-11 min-w-0 flex-1 rounded-[10px] px-1 font-mono text-xs font-medium transition-colors duration-150',
               active ? 'bg-white text-ink shadow-sm' : 'text-ink-soft hover:text-ink',
             )}
           >
@@ -102,49 +105,52 @@ export function Segmented<T extends string>({
   )
 }
 
-export function NumberField({
-  label,
-  value,
-  min,
-  max,
+export function Switch({
+  checked,
   onChange,
-  className,
+  label,
 }: {
+  checked: boolean
+  onChange: (checked: boolean) => void
   label: string
-  value: number
-  min: number
-  max: number
-  onChange: (value: number) => void
-  className?: string
 }) {
   return (
-    <label className={cn('flex min-w-0 flex-col gap-1', className)}>
-      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-soft">
-        {label}
-      </span>
-      <input
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        value={value}
-        onChange={(event) => {
-          const parsed = Number(event.target.value)
-          if (!Number.isFinite(parsed)) return
-          onChange(Math.min(max, Math.max(min, Math.round(parsed))))
-        }}
-        className="tabular h-11 w-full rounded-xl border border-line bg-white px-3 font-mono text-base text-ink transition-colors focus:border-shu focus:outline-none"
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'relative h-7 w-12 shrink-0 rounded-full transition-colors duration-150',
+        checked ? 'bg-shu' : 'bg-line',
+      )}
+    >
+      <span
+        className={cn(
+          'absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow transition-transform duration-150',
+          checked && 'translate-x-5',
+        )}
       />
-    </label>
+    </button>
   )
 }
 
-export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <section
-      className={cn('rounded-2xl border border-line bg-white p-4 shadow-[0_1px_0_0_#efe8d6]', className)}
-    >
-      {children}
-    </section>
-  )
+/** m:ss, h:mm:ss, with .5 for half seconds. */
+export function formatTime(seconds: number): string {
+  const whole = Math.floor(seconds)
+  const half = seconds - whole >= 0.25 ? '.5' : ''
+  const h = Math.floor(whole / 3600)
+  const m = Math.floor((whole % 3600) / 60)
+  const s = whole % 60
+  const ss = String(s).padStart(2, '0')
+  return h > 0
+    ? `${h}:${String(m).padStart(2, '0')}:${ss}${half}`
+    : `${m}:${ss}${half}`
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(bytes < 1e7 ? 1 : 0)} MB`
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`
 }
