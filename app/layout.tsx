@@ -18,18 +18,9 @@ const jetbrains = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Koma — frame extractor',
-  description:
-    'Step through any video frame by frame and pull stills out as PNG, JPEG or a ZIP. Everything runs in your browser — the video is never uploaded.',
+  title: 'Koma',
+  description: 'Pick the best frames from a video or photo shoot. Files stay on your device.',
   applicationName: 'Koma',
-  generator: 'v0.app',
-  keywords: ['frame extractor', 'video frames', 'screenshot video', 'client side', 'no upload'],
-  openGraph: {
-    title: 'Koma — frame extractor',
-    description:
-      'Step through any video frame by frame and pull stills out. Nothing is uploaded — the file never leaves your device.',
-    type: 'website',
-  },
   icons: {
     icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
     apple: '/apple-icon.png',
@@ -39,7 +30,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
+  viewportFit: 'cover',
   colorScheme: 'light',
   themeColor: '#fcfaf3',
 }

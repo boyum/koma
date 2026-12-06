@@ -114,3 +114,57 @@ export function buildRange(from: number, to: number, step: number, frameCount: n
   for (let frame = start; frame <= end; frame += stride) frames.push(frame)
   return frames
 }
+
+/** Stores the files (images are already compressed) in a ZIP, one at a time. */
+export async function zipFiles(files: File[]): Promise<Blob> {
+  const chunks: Uint8Array[] = []
+  let settle: (blob: Blob) => void = () => {}
+  let fail: (error: unknown) => void = () => {}
+  const finished = new Promise<Blob>((resolve, reject) => {
+    settle = resolve
+    fail = reject
+  })
+  const zip = new Zip((error, chunk, final) => {
+    if (error) {
+      fail(error)
+      return
+    }
+    if (chunk) chunks.push(chunk)
+    if (final) settle(new Blob(chunks as BlobPart[], { type: 'application/zip' }))
+  })
+  try {
+    for (const file of files) {
+      const entry = new ZipPassThrough(file.name)
+      zip.add(entry)
+      entry.push(new Uint8Array(await file.arrayBuffer()), true)
+    }
+    zip.end()
+  } catch (error) {
+    zip.terminate()
+    fail(error)
+  }
+  return finished
+}
+
+/** `name_mm-ss-ff.jpg`, with an hour field once the frame is past one hour. */
+export function frameFileName(base: string, frame: number, fps: number, ext: string): string {
+  const nominal = Math.max(1, Math.round(fps))
+  const ff = frame % nominal
+  const total = Math.floor(frame / nominal)
+  const parts = [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60, ff].map((n) =>
+    String(n).padStart(2, '0'),
+  )
+  if (parts[0] === '00') parts.shift()
+  return `${base}_${parts.join('-')}.${ext}`
+}
+
+/** Makes names unique (case-insensitively) by appending " (2)", " (3)"… */
+export function uniqueName(name: string, taken: Set<string>): string {
+  const dot = name.lastIndexOf('.')
+  const stem = dot > 0 ? name.slice(0, dot) : name
+  const ext = dot > 0 ? name.slice(dot) : ''
+  let candidate = name
+  for (let n = 2; taken.has(candidate.toLowerCase()); n += 1) candidate = `${stem} (${n})${ext}`
+  taken.add(candidate.toLowerCase())
+  return candidate
+}

@@ -227,6 +227,78 @@ function dataUrlToBlob(dataUrl: string): Blob | null {
   }
 }
 
+export function encodeCanvas(
+  canvas: HTMLCanvasElement,
+  format: GrabFormat,
+  quality?: number,
+): Promise<Blob> {
+  return new Promise<Blob>((resolve, reject) => {
+    let settled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const settle = (blob: Blob | null) => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      if (blob) resolve(blob)
+      else reject(new Error('Frame could not be encoded'))
+    }
+    // iOS Safari can leave toBlob's callback pending on large canvases, which
+    // stalls a batch export forever. Fall back to a synchronous data URL.
+    timer = setTimeout(() => {
+      try {
+        settle(dataUrlToBlob(canvas.toDataURL(format, quality)))
+      } catch {
+        settle(null)
+      }
+    }, 5000)
+    try {
+      canvas.toBlob((blob) => settle(blob), format, quality)
+    } catch {
+      settle(null)
+    }
+  })
+}
+
+let hiddenHost: HTMLDivElement | null = null
+
+/**
+ * iOS Safari only decodes video that is laid out at a real size, so the host is
+ * fixed and pushed off-screen rather than display:none / opacity:0.
+ */
+export function createHiddenVideo(url: string): HTMLVideoElement {
+  if (!hiddenHost || !hiddenHost.isConnected) {
+    hiddenHost = document.createElement('div')
+    hiddenHost.setAttribute('aria-hidden', 'true')
+    hiddenHost.style.cssText =
+      'position:fixed;left:-9999px;top:0;width:320px;height:180px;overflow:hidden;pointer-events:none;'
+    document.body.appendChild(hiddenHost)
+  }
+  const video = document.createElement('video')
+  video.muted = true
+  video.defaultMuted = true
+  video.playsInline = true
+  video.setAttribute('playsinline', '')
+  video.setAttribute('webkit-playsinline', '')
+  video.preload = 'auto'
+  video.width = 320
+  video.height = 180
+  video.style.cssText = 'width:320px;height:180px;'
+  video.src = url
+  hiddenHost.appendChild(video)
+  return video
+}
+
+export function destroyHiddenVideo(video: HTMLVideoElement) {
+  try {
+    video.pause()
+    video.removeAttribute('src')
+    video.load()
+  } catch {
+    /* ignore */
+  }
+  video.remove()
+}
+
 /**
  * Serialises seek-and-capture work against a single video element. Every grab
  * waits for the previous one so the decoder is never asked for two frames at
@@ -293,7 +365,8 @@ export function createFrameGrabber(video: HTMLVideoElement) {
     return next
   }
 
-  function paint(maxWidth?: number) {
+  /** Returns false when the video had no frame to draw. */
+  function paint(maxWidth?: number): boolean {
     const sourceWidth = video.videoWidth || 1
     const sourceHeight = video.videoHeight || 1
     const scale = maxWidth && sourceWidth > maxWidth ? maxWidth / sourceWidth : 1
@@ -303,42 +376,31 @@ export function createFrameGrabber(video: HTMLVideoElement) {
       canvas.width = width
       canvas.height = height
     }
-    if (!ctx || video.readyState < 2) return canvas
+    if (!ctx || video.readyState < 2 || !video.videoWidth) return false
     ctx.drawImage(video, 0, 0, width, height)
-    return canvas
-  }
-
-  function encode(format: GrabFormat, quality?: number): Promise<Blob> {
-    return new Promise<Blob>((resolve, reject) => {
-      let settled = false
-      let timer: ReturnType<typeof setTimeout> | undefined
-      const settle = (blob: Blob | null) => {
-        if (settled) return
-        settled = true
-        if (timer) clearTimeout(timer)
-        if (blob) resolve(blob)
-        else reject(new Error('Frame could not be encoded'))
-      }
-      // iOS Safari can leave toBlob's callback pending on large canvases, which
-      // stalls a batch export forever. Fall back to a synchronous data URL.
-      timer = setTimeout(() => {
-        try {
-          settle(dataUrlToBlob(canvas.toDataURL(format, quality)))
-        } catch {
-          settle(null)
-        }
-      }, 5000)
-      try {
-        canvas.toBlob((blob) => settle(blob), format, quality)
-      } catch {
-        settle(null)
-      }
-    })
+    return true
   }
 
   return {
     seek,
     enqueue,
+    /**
+     * Seeks, paints at maxWidth and hands the shared canvas to `use`. The canvas
+     * is reused by the next grab, so `use` must finish with it before returning.
+     */
+    grab<T>(
+      frame: number,
+      fps: number,
+      duration: number,
+      maxWidth: number | undefined,
+      use: (canvas: HTMLCanvasElement) => Promise<T> | T,
+    ): Promise<T> {
+      return enqueue(async () => {
+        await seek(frameToTime(frame, fps, duration))
+        if (!paint(maxWidth)) throw new Error('No frame available')
+        return use(canvas)
+      })
+    },
     grabBlob(
       frame: number,
       fps: number,
@@ -348,7 +410,7 @@ export function createFrameGrabber(video: HTMLVideoElement) {
       return enqueue(async () => {
         await seek(frameToTime(frame, fps, duration))
         paint(options.maxWidth)
-        return encode(options.format, options.quality)
+        return encodeCanvas(canvas, options.format, options.quality)
       })
     },
     grabDataUrl(frame: number, fps: number, duration: number, maxWidth: number): Promise<string> {
@@ -358,6 +420,11 @@ export function createFrameGrabber(video: HTMLVideoElement) {
         if (video.readyState < 2) return ''
         return canvas.toDataURL('image/jpeg', 0.72)
       })
+    },
+    /** Frees the canvas backing store (large canvases are not reclaimed promptly on iOS). */
+    release() {
+      canvas.width = 0
+      canvas.height = 0
     },
   }
 }

@@ -95,6 +95,14 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role='button'],
+  input,
+  label {
+    touch-action: manipulation;
   }
 
   body {
@@ -115,25 +123,6 @@
     outline: 2px solid var(--shu);
     outline-offset: 2px;
   }
-}
-
-/* Film perforations — the strip's signature detail */
-.sprockets {
-  background-image: repeating-linear-gradient(
-    90deg,
-    transparent 0 4px,
-    var(--line) 4px 14px,
-    transparent 14px 20px
-  );
-}
-
-.sprockets-dark {
-  background-image: repeating-linear-gradient(
-    90deg,
-    transparent 0 4px,
-    rgb(255 255 255 / 0.14) 4px 14px,
-    transparent 14px 20px
-  );
 }
 
 .tabular {
