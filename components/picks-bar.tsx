@@ -38,7 +38,7 @@ function PickThumb({
     <div className="relative overflow-hidden rounded-lg bg-paper-2" style={{ aspectRatio: aspect }}>
       <button
         type="button"
-        aria-label="Open picked frame"
+        aria-label="Åpne valgt bilde"
         onClick={onOpen}
         className="absolute inset-0"
       >
@@ -49,7 +49,7 @@ function PickThumb({
       </button>
       <button
         type="button"
-        aria-label="Remove pick"
+        aria-label="Fjern valg"
         onClick={onRemove}
         className="absolute right-0 top-0 flex size-11 items-start justify-end p-1"
       >
@@ -87,7 +87,6 @@ export function PicksBar({
     [state.sources],
   )
 
-  // Close the tray when the last pick goes.
   useEffect(() => {
     if (count === 0) setTrayOpen(false)
   }, [count])
@@ -103,10 +102,10 @@ export function PicksBar({
               className="flex h-12 min-w-0 items-center gap-2 rounded-xl px-3 text-base font-semibold hover:bg-paper-2"
             >
               <Star aria-hidden className="size-5 fill-yamabuki text-yamabuki" />
-              <span className="tabular">{count} picked</span>
+              <span className="tabular">{count} valgt</span>
             </button>
             <ActionButton onClick={onSave} className="min-w-28">
-              Save
+              Lagre
             </ActionButton>
           </div>
         </div>
@@ -115,7 +114,7 @@ export function PicksBar({
       <BottomSheet
         open={trayOpen && count > 0}
         onClose={() => setTrayOpen(false)}
-        title={`${count} picked`}
+        title={`${count} valgt`}
         suspended={viewerOpen}
         className="h-[85dvh]"
       >
@@ -133,7 +132,7 @@ export function PicksBar({
         </div>
         <div className="sticky bottom-0 -mx-5 mt-3 flex gap-3 bg-paper px-5 py-2">
           <ActionButton variant="outline" className="flex-1" onClick={() => setConfirmClear(true)}>
-            Clear
+            Fjern alle
           </ActionButton>
           <ActionButton
             className="flex-1"
@@ -142,15 +141,15 @@ export function PicksBar({
               onSave()
             }}
           >
-            Save
+            Lagre
           </ActionButton>
         </div>
       </BottomSheet>
 
       <ConfirmSheet
         open={confirmClear}
-        title={`Clear ${count} picks?`}
-        confirmLabel="Clear"
+        title="Fjerne alle valg?"
+        confirmLabel="Fjern alle"
         onClose={() => setConfirmClear(false)}
         onConfirm={() => engine.clearPicks()}
       />

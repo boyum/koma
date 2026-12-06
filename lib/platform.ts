@@ -1,6 +1,6 @@
 /**
- * iPadOS 13+ reports a desktop Safari user agent, so the touch-point check is
- * what actually catches iPads.
+ * iPadOS 13+ oppgir en desktop-Safari user agent, så sjekken på berøringspunkter
+ * er det som faktisk fanger iPad.
  */
 export function isAppleMobile(): boolean {
   if (typeof navigator === 'undefined') return false

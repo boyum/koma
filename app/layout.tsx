@@ -19,7 +19,7 @@ const jetbrains = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: 'Koma',
-  description: 'Pick the best frames from a video or photo shoot. Files stay on your device.',
+  description: 'Velg de beste bildene fra video eller foto. Filene blir på enheten din.',
   applicationName: 'Koma',
   icons: {
     icon: [{ url: '/icon.svg', type: 'image/svg+xml' }],
@@ -41,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${poppins.variable} ${jetbrains.variable} bg-paper`}>
+    <html lang="nb" className={`${poppins.variable} ${jetbrains.variable} bg-paper`}>
       <body className="min-h-dvh bg-paper text-ink">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

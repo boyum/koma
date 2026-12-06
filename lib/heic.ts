@@ -3,8 +3,8 @@ export function isHeicFile(file: File): boolean {
 }
 
 /**
- * Software HEIC decode for browsers without native support (everything but
- * Safari 17+). The decoder is ~3 MB of wasm, so it is only fetched on demand.
+ * Programvaredekoding av HEIC for nettlesere uten innebygd støtte (alle unntatt
+ * Safari 17+). Dekoderen er ca. 3 MB wasm og hentes bare ved behov.
  */
 export async function decodeHeic(file: File): Promise<ImageBitmap> {
   const { heicTo } = await import('heic-to/next')

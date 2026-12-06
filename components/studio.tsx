@@ -51,7 +51,7 @@ function StudioInner() {
   const dismissError = useCallback((name: string) => engine.dismissError(name), [engine])
   const openPicker = useCallback(() => inputRef.current?.click(), [])
 
-  // Page-wide drag & drop
+  // Dra og slipp over hele siden
   useEffect(() => {
     let depth = 0
     const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false
@@ -88,7 +88,7 @@ function StudioInner() {
     }
   }, [addFiles])
 
-  // Overflow menu: click outside / Esc
+  // Meny: lukkes ved klikk utenfor eller Esc
   useEffect(() => {
     if (!menuOpen) return
     const onDown = (event: PointerEvent) => {
@@ -109,7 +109,7 @@ function StudioInner() {
   const shown = useMemo<Cell[]>(() => {
     if (!suggestedOnly) return state.cells
     const picked = new Set<string>()
-    // A cell counts as picked when a pick falls inside its span.
+    // En rute regnes som valgt når et valgt bilde ligger innenfor den.
     const frames = new Map<string, number[]>()
     for (const key of pickedKeys) {
       const at = key.lastIndexOf('#')
@@ -158,11 +158,11 @@ function StudioInner() {
                 height={28}
                 className="mx-1 hidden size-7 min-[420px]:block"
               />
-              <ToolButton label="Add videos or photos" onClick={openPicker}>
+              <ToolButton label="Legg til videoer eller foto" onClick={openPicker}>
                 <Plus className="size-6" />
               </ToolButton>
               <Segmented
-                label="Frame interval"
+                label="Bildeintervall"
                 className="min-w-0 flex-1 sm:w-60 sm:flex-none"
                 value={state.density}
                 options={DENSITIES}
@@ -170,18 +170,18 @@ function StudioInner() {
               />
               <div className="flex-1 max-sm:hidden" />
               <ToolButton
-                label="Suggested"
+                label="Foreslåtte"
                 pressed={suggestedOnly}
                 onClick={() => setSuggestedOnly((v) => !v)}
               >
                 <Sparkles className="size-5" />
               </ToolButton>
-              <ToolButton label="Settings" onClick={() => setSettingsOpen(true)}>
+              <ToolButton label="Innstillinger" onClick={() => setSettingsOpen(true)}>
                 <SettingsIcon className="size-5" />
               </ToolButton>
               <div ref={menuRef} className="relative">
                 <ToolButton
-                  label="More"
+                  label="Mer"
                   aria-haspopup="menu"
                   aria-expanded={menuOpen}
                   onClick={() => setMenuOpen((v) => !v)}
@@ -202,7 +202,7 @@ function StudioInner() {
                       }}
                       className="flex h-11 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-destructive hover:bg-paper-2"
                     >
-                      Clear all
+                      Fjern alle
                     </button>
                   </div>
                 ) : null}
@@ -212,7 +212,7 @@ function StudioInner() {
               <>
                 <div
                   role="progressbar"
-                  aria-label="Contact sheet"
+                  aria-label="Fremdrift"
                   aria-valuemin={0}
                   aria-valuemax={progress.total}
                   aria-valuenow={progress.done}
@@ -247,13 +247,13 @@ function StudioInner() {
 
           {suggestedOnly && shown.length === 0 ? (
             <p className="px-4 py-10 text-center text-sm text-ink-soft">
-              {generating ? 'Scoring…' : 'No suggestions'}
+              {generating ? 'Vurderer…' : 'Ingen forslag'}
             </p>
           ) : null}
 
           {dragging ? (
             <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center border-4 border-dashed border-shu bg-paper/80 text-lg font-semibold">
-              Drop to add
+              Slipp for å legge til
             </div>
           ) : null}
 
@@ -276,8 +276,8 @@ function StudioInner() {
       <SaveSheet engine={engine} open={saveOpen} onClose={() => setSaveOpen(false)} />
       <ConfirmSheet
         open={confirmClearAll}
-        title="Clear all files?"
-        confirmLabel="Clear all"
+        title="Fjerne alle filer?"
+        confirmLabel="Fjern alle"
         onClose={() => setConfirmClearAll(false)}
         onConfirm={() => {
           engine.clear()
@@ -298,7 +298,7 @@ function StudioInner() {
   )
 }
 
-/** The engine touches browser APIs, so the studio renders on the client only. */
+/** Motoren bruker nettleser-API-er, så studioet rendres bare på klienten. */
 export const Studio = dynamic(() => Promise.resolve(StudioInner), {
   ssr: false,
   loading: () => <div className="min-h-dvh bg-paper" />,

@@ -33,7 +33,7 @@ export function saveSettings(settings: Settings) {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings))
   } catch {
-    /* ignore */
+    /* ignorer */
   }
 }
 
@@ -58,7 +58,7 @@ function openDb(): Promise<IDBDatabase | null> {
   return dbPromise
 }
 
-/** Picked frame numbers saved for a source id. Never rejects. */
+/** Valgte bildenumre lagret for en kilde-id. Avviser aldri. */
 export async function loadPicks(sourceId: string): Promise<number[]> {
   try {
     const db = await openDb()
@@ -80,7 +80,7 @@ export async function loadPicks(sourceId: string): Promise<number[]> {
   }
 }
 
-/** Fire and forget. An empty list deletes the record. */
+/** Send og glem. En tom liste sletter posten. */
 export function savePicks(sourceId: string, frames: number[]) {
   void (async () => {
     try {
@@ -90,7 +90,7 @@ export function savePicks(sourceId: string, frames: number[]) {
       if (frames.length === 0) store.delete(sourceId)
       else store.put(frames, sourceId)
     } catch {
-      /* ignore */
+      /* ignorer */
     }
   })()
 }

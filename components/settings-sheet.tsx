@@ -17,12 +17,12 @@ export function SettingsSheet({
 }) {
   const isJpeg = settings.videoFormat === 'image/jpeg'
   return (
-    <BottomSheet open={open} onClose={onClose} title="Settings">
+    <BottomSheet open={open} onClose={onClose} title="Innstillinger">
       <div className="flex flex-col gap-5 pb-2">
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium">Video frames</span>
+          <span className="text-sm font-medium">Videobilder</span>
           <Segmented
-            label="Video frame format"
+            label="Format for videobilder"
             value={settings.videoFormat}
             onChange={(videoFormat) => engine.updateSettings({ videoFormat })}
             options={[
@@ -34,7 +34,7 @@ export function SettingsSheet({
         {isJpeg ? (
           <label className="flex flex-col gap-2">
             <span className="flex items-baseline justify-between text-sm font-medium">
-              Quality
+              Kvalitet
               <span className="tabular font-mono text-xs text-ink-soft">
                 {Math.round(settings.jpegQuality * 100)}%
               </span>
@@ -54,10 +54,10 @@ export function SettingsSheet({
         ) : null}
         <div className="flex min-h-11 items-center justify-between gap-4">
           <span className="text-sm font-medium">
-            Keep original photo files (HEIC stays HEIC)
+            Behold originale fotofiler (HEIC forblir HEIC)
           </span>
           <Switch
-            label="Keep original photo files"
+            label="Behold originale fotofiler"
             checked={settings.keepOriginalStills}
             onChange={(keepOriginalStills) => engine.updateSettings({ keepOriginalStills })}
           />

@@ -29,15 +29,15 @@ async function release() {
   try {
     await current?.release()
   } catch {
-    /* ignore */
+    /* ignorer */
   }
 }
 
-/** Keeps the screen awake until the returned function is called. Ref-counted, failures are ignored. */
+/** Holder skjermen våken til den returnerte funksjonen kalles. Teller referanser, feil ignoreres. */
 export function holdWakeLock(): () => void {
   if (typeof document !== 'undefined' && !listening) {
     listening = true
-    // The browser drops the lock whenever the tab is hidden.
+    // Nettleseren slipper låsen hver gang fanen skjules.
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') void acquire()
     })

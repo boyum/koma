@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ActionButton, ToolButton } from './primitives'
 
-/** Open sheets, top-most last. Only the top one reacts to Esc. */
+/** Åpne ark, det øverste sist. Bare det øverste reagerer på Esc. */
 const stack: string[] = []
 
 const FOCUSABLE =
@@ -23,7 +23,7 @@ export function BottomSheet({
   onClose: () => void
   title: string
   children: ReactNode
-  /** Ignore Esc (e.g. a full-screen viewer is on top). */
+  /** Ignorer Esc (f.eks. når fullskjermvisningen ligger over). */
   suspended?: boolean
   className?: string
 }) {
@@ -123,7 +123,7 @@ export function BottomSheet({
           <div aria-hidden className="h-1 w-10 rounded-full bg-line" />
           <div className="flex w-full items-center justify-between pl-5 pr-2">
             <h2 className="text-base font-semibold">{title}</h2>
-            <ToolButton label="Close" onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>
+            <ToolButton label="Lukk" onClick={onClose} onPointerDown={(e) => e.stopPropagation()}>
               <X className="size-5" />
             </ToolButton>
           </div>
@@ -153,7 +153,7 @@ export function ConfirmSheet({
     <BottomSheet open={open} onClose={onClose} title={title}>
       <div className="flex gap-3 pb-1">
         <ActionButton variant="outline" className="flex-1" onClick={onClose}>
-          Cancel
+          Avbryt
         </ActionButton>
         <ActionButton
           variant="danger"

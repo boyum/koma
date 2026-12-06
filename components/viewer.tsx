@@ -8,7 +8,7 @@ import type { FrameRef, KomaEngine } from '@/lib/types'
 import { useGestures } from './viewer/use-gestures'
 import { ScrubStrip } from './viewer/scrub-strip'
 
-type Shown = { url: string; key: string; /** 0 thumb, 1 preview, 2 full */ rank: number }
+type Shown = { url: string; key: string; /** 0 miniatyr, 1 forhåndsvisning, 2 full */ rank: number }
 
 const noop = () => {}
 
@@ -47,7 +47,7 @@ export function Viewer({
   const fps = source?.fps && source.fps > 0 ? source.fps : 30
   const maxFrame = isVideo ? Math.max(0, (source?.frameCount ?? (item?.frame ?? 0) + 1) - 1) : 0
 
-  // Fine-tune override, tied to the cell it was made on so it resets when the index changes.
+  // Finjustering, knyttet til ruten den ble gjort på, så den nullstilles når indeksen endres.
   const itemKey = item ? `${index}:${frameKey(item)}` : ''
   const [override, setOverride] = useState<{ key: string; frame: number } | null>(null)
   const frame = item
@@ -65,14 +65,14 @@ export function Viewer({
   itemKeyRef.current = itemKey
   frameRef.current = frame
 
-  // ---------- chrome ----------
+  // ---------- kontroller ----------
   const [chromeVisible, setChromeVisible] = useState(true)
   const [scrubbing, setScrubbing] = useState(false)
   const [finding, setFinding] = useState(false)
   const findingRef = useRef(false)
   const chromeShown = chromeVisible || scrubbing || finding
 
-  // ---------- refs / gestures ----------
+  // ---------- refs og gester ----------
   const dialogRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const slideRef = useRef<HTMLDivElement>(null)
@@ -85,7 +85,7 @@ export function Viewer({
   indexRef.current = index
   countRef.current = items.length
 
-  // Slide-in handling after navigation: new item stays invisible until its first image is shown.
+  // Innglidning etter navigering: nytt element er usynlig til første bilde vises.
   const enterRef = useRef<{ dir: 1 | -1; timer: number } | null>(null)
   const playEnter = useCallback(() => {
     const e = enterRef.current
@@ -148,7 +148,7 @@ export function Viewer({
     resetZoom()
   }, [index, resetZoom])
 
-  // ---------- image loading ----------
+  // ---------- bildelasting ----------
   const [shown, setShown] = useState<Shown | null>(null)
   const shownRef = useRef<Shown | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -189,7 +189,7 @@ export function Viewer({
               apply(url, wantedRank)
               if (cancelled) return
               setFailed(null)
-              // Prefetch neighbours at screen size once this one is on screen.
+              // Forhåndslast naboene i skjermstørrelse når dette vises.
               for (const d of [1, -1]) {
                 const n = items[index + d]
                 if (!n) continue
@@ -210,11 +210,11 @@ export function Viewer({
       cancelled = true
       timers.forEach((t) => window.clearTimeout(t))
     }
-    // items/index only matter for prefetch; currentKey covers the frame itself.
+    // items/index brukes bare til forhåndslasting; currentKey dekker selve bildet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine, currentKey, wantedRank, index])
 
-  // First image for a new item: let it slide in.
+  // Første bilde for et nytt element: la det gli inn.
   useEffect(() => {
     if (shown && shown.key === currentKey) playEnter()
   }, [shown, currentKey, playEnter])
@@ -222,7 +222,7 @@ export function Viewer({
   const failure = failed === `${currentKey}@${wantedRank}` ? failed : null
   const loading = !failure && (!shown || shown.key !== currentKey || shown.rank < wantedRank)
 
-  // ---------- engine pause, scroll lock, focus ----------
+  // ---------- pause, rullelås og fokus ----------
   useEffect(() => {
     engine.setBackgroundPaused(true)
     return () => engine.setBackgroundPaused(false)
@@ -275,7 +275,7 @@ export function Viewer({
     }
   }, [])
 
-  // ---------- actions ----------
+  // ---------- handlinger ----------
   const setFrame = useCallback(
     (f: number) => {
       if (!isVideo) return
@@ -378,7 +378,7 @@ export function Viewer({
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Frame viewer"
+      aria-label="Bildevisning"
       tabIndex={-1}
       className="fixed inset-0 z-50 select-none overflow-hidden overscroll-none bg-[#07090d] text-white outline-none"
     >
@@ -419,7 +419,6 @@ export function Viewer({
         </p>
       ) : null}
 
-      {/* Top bar */}
       <div
         inert={!chromeShown}
         className={cn(
@@ -429,7 +428,7 @@ export function Viewer({
       >
         <button
           type="button"
-          aria-label="Close"
+          aria-label="Lukk"
           onClick={onClose}
           className={cn(round, 'size-11 rounded-full hover:bg-white/15')}
         >
@@ -443,7 +442,6 @@ export function Viewer({
         </span>
       </div>
 
-      {/* Bottom controls */}
       <div
         inert={!chromeShown}
         className={cn(
@@ -455,7 +453,7 @@ export function Viewer({
           <div className="mb-2 flex items-baseline justify-between px-1 font-mono text-sm tabular-nums">
             <span>{formatTime(frame, fps)}</span>
             {offset !== 0 ? (
-              <span className="text-yamabuki" aria-label="Frames from cell">
+              <span className="text-yamabuki" aria-label="Forskyvning fra ruten">
                 {offsetLabel}
               </span>
             ) : null}
@@ -469,7 +467,7 @@ export function Viewer({
             <>
               <button
                 type="button"
-                aria-label="Previous frame"
+                aria-label="Forrige bilde"
                 disabled={frame <= 0}
                 onClick={() => stepFrame(-1)}
                 className={cn(round, 'size-11 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30')}
@@ -478,7 +476,7 @@ export function Viewer({
               </button>
               <button
                 type="button"
-                aria-label="Next frame"
+                aria-label="Neste bilde"
                 disabled={frame >= maxFrame}
                 onClick={() => stepFrame(1)}
                 className={cn(round, 'size-11 rounded-xl bg-white/10 hover:bg-white/20 disabled:opacity-30')}
@@ -495,13 +493,13 @@ export function Viewer({
                 )}
               >
                 {finding ? <LoaderCircle className="size-5 animate-spin" /> : <Focus className="size-5" />}
-                Sharpest
+                Skarpest
               </button>
             </>
           ) : null}
           <button
             type="button"
-            aria-label={picked ? 'Unpick frame' : 'Pick frame'}
+            aria-label={picked ? 'Fjern valg av bilde' : 'Velg bilde'}
             aria-pressed={picked}
             onClick={togglePick}
             className={cn(

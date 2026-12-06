@@ -136,7 +136,7 @@ export function Switch({
   )
 }
 
-/** m:ss, h:mm:ss, with .5 for half seconds. */
+/** m:ss eller h:mm:ss, med .5 for halve sekunder. */
 export function formatTime(seconds: number): string {
   const whole = Math.floor(seconds)
   const half = seconds - whole >= 0.25 ? '.5' : ''

@@ -20,8 +20,8 @@ export class ExportCancelled extends Error {
 }
 
 /**
- * Streams frames into a ZIP one at a time so a long range never holds every
- * encoded still in memory at once.
+ * Skriver bildene til ZIP-en ett om gangen, slik at et langt utvalg ikke
+ * holder alle kodede bilder i minnet samtidig.
  */
 export async function exportFramesAsZip(options: ExportOptions): Promise<Blob> {
   const { frames, baseName, format, grab, onProgress, shouldCancel } = options
@@ -72,9 +72,9 @@ export function downloadBlob(blob: Blob, filename: string) {
   document.body.appendChild(anchor)
   anchor.click()
 
-  // iOS Safari keeps reading the blob URL while its download manager writes the
-  // file. Revoking the URL (or dropping the anchor) too early leaves the
-  // download stuck at "downloading" forever, so both outlive the click.
+  // iOS Safari leser blob-URL-en mens nedlastingsbehandleren skriver filen. Trekkes
+  // URL-en tilbake (eller lenken fjernes) for tidlig, blir nedlastingen hengende på
+  // «laster ned», så begge må leve lenger enn klikket.
   let released = false
   const release = () => {
     if (released) return
@@ -87,9 +87,9 @@ export function downloadBlob(blob: Blob, filename: string) {
 }
 
 /**
- * iOS Safari's download manager is unreliable for large blobs, so hand the file
- * to the share sheet ("Save to Files") when the platform offers it. Falls back
- * to a normal download whenever sharing is unavailable or not permitted.
+ * iOS Safari sin nedlastingsbehandler er upålitelig for store blobber, så filen
+ * går til delingsarket («Lagre i Filer») når plattformen tilbyr det. Faller tilbake
+ * til vanlig nedlasting når deling ikke er tilgjengelig eller tillatt.
  */
 export async function saveBlob(blob: Blob, filename: string): Promise<void> {
   if (isAppleMobile() && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -115,7 +115,7 @@ export function buildRange(from: number, to: number, step: number, frameCount: n
   return frames
 }
 
-/** Stores the files (images are already compressed) in a ZIP, one at a time. */
+/** Lagrer filene (bildene er allerede komprimert) i en ZIP, én om gangen. */
 export async function zipFiles(files: File[]): Promise<Blob> {
   const chunks: Uint8Array[] = []
   let settle: (blob: Blob) => void = () => {}
@@ -146,7 +146,7 @@ export async function zipFiles(files: File[]): Promise<Blob> {
   return finished
 }
 
-/** `name_mm-ss-ff.jpg`, with an hour field once the frame is past one hour. */
+/** `navn_mm-ss-ff.jpg`, med timefelt når bildet ligger etter én time. */
 export function frameFileName(base: string, frame: number, fps: number, ext: string): string {
   const nominal = Math.max(1, Math.round(fps))
   const ff = frame % nominal
@@ -158,7 +158,7 @@ export function frameFileName(base: string, frame: number, fps: number, ext: str
   return `${base}_${parts.join('-')}.${ext}`
 }
 
-/** Makes names unique (case-insensitively) by appending " (2)", " (3)"… */
+/** Gjør navn unike (uavhengig av store og små bokstaver) ved å legge til « (2)», « (3)» … */
 export function uniqueName(name: string, taken: Set<string>): string {
   const dot = name.lastIndexOf('.')
   const stem = dot > 0 ? name.slice(0, dot) : name

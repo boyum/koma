@@ -1,10 +1,10 @@
-/** Pure scoring helpers. Gray images are row-major luma bytes. */
+/** Rene hjelpefunksjoner for skåring. Gråbilder er radvise luma-byte. */
 
 export type Gray = { data: Uint8Array; width: number; height: number }
 
-/** Width of the grayscale image used for sharpness. */
+/** Bredden på gråbildet som brukes til skarphet. */
 export const SHARPNESS_WIDTH = 160
-/** Width of the tiny grayscale image kept per cell for motion. */
+/** Bredden på det lille gråbildet som lagres per rute for bevegelse. */
 export const MOTION_WIDTH = 64
 
 export function toGray(rgba: ArrayLike<number>, width: number, height: number): Gray {
@@ -15,7 +15,7 @@ export function toGray(rgba: ArrayLike<number>, width: number, height: number): 
   return { data, width, height }
 }
 
-/** Box-filter downscale to the given width (keeps aspect ratio). */
+/** Boksfilter-nedskalering til gitt bredde (beholder sideforholdet). */
 export function downsampleGray(src: Gray, targetWidth: number): Gray {
   const width = Math.max(1, Math.min(targetWidth, src.width))
   const height = Math.max(1, Math.round((src.height * width) / src.width))
@@ -36,7 +36,7 @@ export function downsampleGray(src: Gray, targetWidth: number): Gray {
   return { data, width, height }
 }
 
-/** Variance of the 4-neighbour Laplacian. Higher is sharper. */
+/** Varians av Laplace med fire naboer. Høyere er skarpere. */
 export function laplacianVariance(gray: Gray): number {
   const { data, width, height } = gray
   if (width < 3 || height < 3) return 0
@@ -56,7 +56,7 @@ export function laplacianVariance(gray: Gray): number {
   return sumSq / n - mean * mean
 }
 
-/** Mean absolute luma difference scaled to 0..1 (about 1 at a 64-level average change). */
+/** Gjennomsnittlig absolutt lumaforskjell skalert til 0..1 (omtrent 1 ved 64 nivåers gjennomsnittlig endring). */
 export function motionBetween(a: Gray, b: Gray): number | null {
   if (a.width !== b.width || a.height !== b.height) return null
   let total = 0
@@ -73,7 +73,7 @@ export function percentile(values: number[], p: number): number {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo)
 }
 
-/** Divides by the 95th percentile and clamps to 0..1. null stays null. */
+/** Deler på 95-persentilen og begrenser til 0..1. null forblir null. */
 export function normaliseSharpness(raw: (number | null)[]): (number | null)[] {
   const known = raw.filter((v): v is number => v !== null)
   const ref = percentile(known, 0.95)
@@ -81,9 +81,9 @@ export function normaliseSharpness(raw: (number | null)[]): (number | null)[] {
 }
 
 /**
- * Suggested cells of one video: split into runs of consecutive low-motion
- * cells, take the sharpest cell of each run if it beats the median sharpness.
- * `sharp` and `motion` are per cell in time order; null = not known yet.
+ * Foreslåtte ruter for én video: del i serier av påfølgende ruter med lite bevegelse,
+ * ta den skarpeste i hver serie hvis den slår medianskarpheten.
+ * `sharp` og `motion` er per rute i tidsrekkefølge; null = ikke kjent ennå.
  */
 export function suggestVideo(
   sharp: (number | null)[],
@@ -117,7 +117,7 @@ export function suggestVideo(
   return result
 }
 
-/** Stills: the sharpest third (rounded down, so one or two stills suggest nothing). */
+/** Foto: den skarpeste tredjedelen (rundet ned, så ett eller to foto gir ingen forslag). */
 export function suggestStills(sharp: (number | null)[]): boolean[] {
   const scored = sharp
     .map((value, index) => ({ value, index }))

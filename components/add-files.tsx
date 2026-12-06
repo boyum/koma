@@ -8,7 +8,7 @@ import { ActionButton, Spinner, ToolButton } from './primitives'
 
 export const ACCEPT = 'video/*,image/*,.heic,.heif,.mov'
 
-/** Hidden multi-file input. Trigger with ref.current?.click(). */
+/** Skjult filinput for flere filer. Åpnes med ref.current?.click(). */
 export const FileInput = forwardRef<HTMLInputElement, { onFiles: (files: File[]) => void }>(
   function FileInput({ onFiles }, ref) {
     return (
@@ -30,7 +30,7 @@ export const FileInput = forwardRef<HTMLInputElement, { onFiles: (files: File[])
   },
 )
 
-/** Loading names and dismissable errors. */
+/** Filer som lastes, og feil som kan lukkes. */
 export function Notices({
   loading,
   errors,
@@ -66,7 +66,7 @@ export function Notices({
             <span className="block">{error.reason}</span>
           </span>
           <ToolButton
-            label={`Dismiss ${error.name}`}
+            label={`Lukk ${error.name}`}
             className="text-destructive hover:bg-destructive/10"
             onClick={() => onDismiss(error.name)}
           >
@@ -106,9 +106,9 @@ export function AddFiles({
         </div>
         <ActionButton className="h-14 w-full text-lg" onClick={onAdd}>
           <Plus className="size-5" />
-          Add videos or photos
+          Legg til videoer eller foto
         </ActionButton>
-        <p className="text-sm text-ink-soft">Files stay on this device.</p>
+        <p className="text-sm text-ink-soft">Filene blir på denne enheten.</p>
         <Notices loading={loading} errors={errors} onDismiss={onDismiss} className="w-full" />
       </div>
     </main>

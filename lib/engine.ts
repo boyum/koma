@@ -60,7 +60,7 @@ type Runtime = {
   decoder?: Decoder
 }
 
-const abortError = () => new DOMException('Aborted', 'AbortError')
+const abortError = () => new DOMException('Avbrutt', 'AbortError')
 const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === 'AbortError'
 
 let scratch: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null = null
@@ -71,7 +71,7 @@ function analyseCanvas(canvas: HTMLCanvasElement): { sharp: number; tiny: Gray }
   if (!scratch) {
     const el = document.createElement('canvas')
     const ctx = el.getContext('2d', { willReadFrequently: true })
-    if (!ctx) throw new Error('No 2d context')
+    if (!ctx) throw new Error('Ingen 2d-kontekst')
     scratch = { canvas: el, ctx }
   }
   const { canvas: el, ctx } = scratch
@@ -91,7 +91,7 @@ function bitmapToCanvas(bitmap: ImageBitmap, maxWidth?: number): HTMLCanvasEleme
   canvas.width = Math.max(1, Math.round(bitmap.width * scale))
   canvas.height = Math.max(1, Math.round(bitmap.height * scale))
   const ctx = canvas.getContext('2d', { alpha: false })
-  if (!ctx) throw new Error('No 2d context')
+  if (!ctx) throw new Error('Ingen 2d-kontekst')
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
   return canvas
@@ -153,14 +153,14 @@ class Engine implements KomaEngine {
   private paused = false
   private priority: FrameKey[] = []
 
-  /* ---------- store plumbing ---------- */
+  /* ---------- tilstand ---------- */
 
   getSnapshot = (): EngineState => this.state
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener)
-    // Settings are read on first subscribe (after hydration) so server and
-    // first client render agree on the defaults.
+    // Innstillinger leses ved første abonnement (etter hydrering), slik at server og
+    // første klientrendering er enige om standardverdiene.
     if (!this.settingsLoaded && typeof window !== 'undefined') {
       this.settingsLoaded = true
       const loaded = loadSettings()
@@ -211,7 +211,7 @@ class Engine implements KomaEngine {
       try {
         listener()
       } catch {
-        /* a broken subscriber must not stop the others */
+        /* en ødelagt abonnent skal ikke stoppe de andre */
       }
     }
   }
@@ -322,7 +322,7 @@ class Engine implements KomaEngine {
     rt.done = done
   }
 
-  /* ---------- layout ---------- */
+  /* ---------- oppsett ---------- */
 
   private makeLayout(source: Source): Slot[] {
     if (source.kind === 'image') {
@@ -351,7 +351,7 @@ class Engine implements KomaEngine {
     }
   }
 
-  /* ---------- adding / removing ---------- */
+  /* ---------- legge til og fjerne ---------- */
 
   addFiles(files: File[]): Promise<void> {
     const epoch = this.epoch
@@ -360,7 +360,7 @@ class Engine implements KomaEngine {
     for (const file of files) {
       const kind = classifyFile(file)
       if (!kind) {
-        newErrors.push({ name: file.name, reason: 'Not a video or photo.' })
+        newErrors.push({ name: file.name, reason: 'Ikke en video eller et foto.' })
         continue
       }
       const id = sourceIdOf(file)
@@ -489,7 +489,7 @@ class Engine implements KomaEngine {
     this.concatDirty = true
     if (rt.source.kind === 'image') this.stillsDirty = true
     this.reindex()
-    // Tear the decoder down in the serial queue so a running grab is not cut off.
+    // Riv ned dekoderen i den serielle køen, så en pågående henting ikke kuttes.
     if (rt.decoder) void this.runUrgent(async () => this.destroyDecoder(rt))
   }
 
@@ -510,7 +510,7 @@ class Engine implements KomaEngine {
     this.emit(true)
   }
 
-  /* ---------- sheet controls ---------- */
+  /* ---------- kontaktark ---------- */
 
   setDensity(density: Density) {
     if (density === this.density) return
@@ -537,7 +537,7 @@ class Engine implements KomaEngine {
     if (!paused) this.kick()
   }
 
-  /* ---------- work queue ---------- */
+  /* ---------- arbeidskø ---------- */
 
   private runUrgent<T>(task: () => Promise<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
@@ -574,12 +574,12 @@ class Engine implements KomaEngine {
         await this.generate(next.rt, next.slot)
       }
     } catch {
-      /* jobs report their own failures */
+      /* jobbene melder selv fra om feil */
     } finally {
       release?.()
       this.pumping = false
     }
-    // Work may have been queued while the loop was unwinding.
+    // Arbeid kan ha havnet i køen mens løkka avsluttet.
     if (this.urgent.length || (!this.paused && this.nextBackground())) this.kick()
   }
 
@@ -617,7 +617,7 @@ class Engine implements KomaEngine {
     }
   }
 
-  /** Must run inside the serial queue. Stores the thumb and returns it. */
+  /** Må kjøres i den serielle køen. Lagrer miniatyren og returnerer den. */
   private async produceThumb(rt: Runtime, frame: number): Promise<Entry> {
     const key = frameKey({ sourceId: rt.source.id, frame })
     const existing = this.thumbs.get(key)
@@ -646,7 +646,7 @@ class Engine implements KomaEngine {
       }
     }
 
-    if (this.runtimes.get(source.id) !== rt) throw new Error('Source removed')
+    if (this.runtimes.get(source.id) !== rt) throw new Error('Kilden er fjernet')
     const entry: Entry = { url: URL.createObjectURL(blob), ...analysis }
     this.thumbs.set(key, entry)
     this.markDirty(source.id)
@@ -654,7 +654,7 @@ class Engine implements KomaEngine {
     return entry
   }
 
-  /* ---------- decoders ---------- */
+  /* ---------- dekodere ---------- */
 
   private async useDecoder(rt: Runtime): Promise<Decoder> {
     let dec = rt.decoder
@@ -678,7 +678,7 @@ class Engine implements KomaEngine {
     if (dec.video.readyState < 1) await readVideoMeta(dec.video)
     if (dec.video.error || dec.video.readyState < 1) {
       this.destroyDecoder(rt)
-      throw new Error('Video could not be decoded')
+      throw new Error('Kunne ikke dekode videoen')
     }
     return dec
   }
@@ -692,11 +692,11 @@ class Engine implements KomaEngine {
     URL.revokeObjectURL(dec.url)
   }
 
-  /* ---------- viewer ---------- */
+  /* ---------- visning ---------- */
 
   private lookup(ref: FrameRef): Runtime {
     const rt = this.runtimes.get(ref.sourceId)
-    if (!rt) throw new Error('Source not found')
+    if (!rt) throw new Error('Fant ikke kilden')
     return rt
   }
 
@@ -746,14 +746,14 @@ class Engine implements KomaEngine {
       }
       if (this.runtimes.get(source.id) !== rt) {
         URL.revokeObjectURL(url)
-        throw new Error('Source removed')
+        throw new Error('Kilden er fjernet')
       }
       this.previews.set(key, url)
       while (this.previews.size > PREVIEW_CACHE) {
         const oldest = this.previews.keys().next().value as string
         const old = this.previews.get(oldest)
         this.previews.delete(oldest)
-        // The viewer may still be showing it for a moment.
+        // Visningen kan fortsatt vise den et øyeblikk.
         if (old) setTimeout(() => URL.revokeObjectURL(old), 15000)
       }
       return url
@@ -805,7 +805,7 @@ class Engine implements KomaEngine {
       } catch {
         return center
       }
-      // Start at the centre so ties resolve towards the frame the user is on.
+      // Start i midten, så like verdier avgjøres til fordel for bildet brukeren står på.
       const order: number[] = []
       for (let f = from; f <= to; f += 1) if ((f - center) % stride === 0) order.push(f)
       order.sort((a, b) => Math.abs(a - center) - Math.abs(b - center))
@@ -814,7 +814,7 @@ class Engine implements KomaEngine {
         try {
           const score = await dec.grabber.grab(f, fps, source.duration ?? 0, SEARCH_WIDTH, (canvas) => {
             const ctx = canvas.getContext('2d')
-            if (!ctx) throw new Error('No 2d context')
+            if (!ctx) throw new Error('Ingen 2d-kontekst')
             const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data
             return laplacianVariance(toGray(data, canvas.width, canvas.height))
           })
@@ -823,14 +823,14 @@ class Engine implements KomaEngine {
             best = f
           }
         } catch {
-          /* skip frames that fail to decode */
+          /* hopp over bilder som ikke lar seg dekode */
         }
       }
       return best
     })
   }
 
-  /* ---------- picks & settings ---------- */
+  /* ---------- valg og innstillinger ---------- */
 
   togglePick(ref: FrameRef) {
     const rt = this.runtimes.get(ref.sourceId)
@@ -865,7 +865,7 @@ class Engine implements KomaEngine {
     this.emit(true)
   }
 
-  /* ---------- export ---------- */
+  /* ---------- eksport ---------- */
 
   async prepareExport(
     onProgress: (done: number, total: number) => void,
@@ -890,7 +890,7 @@ class Engine implements KomaEngine {
       }
     } finally {
       release()
-      // Full-resolution canvases are not reclaimed promptly on iOS.
+      // Canvas i full oppløsning frigjøres ikke raskt på iOS.
       void this.runUrgent(async () => {
         for (const rt of this.runtimes.values()) rt.decoder?.grabber.release()
       }).catch(() => undefined)
@@ -931,7 +931,7 @@ class Engine implements KomaEngine {
     }
   }
 
-  /** Phones only: on desktop a ZIP is more useful than the share dialog. */
+  /** Bare telefoner: på desktop er ZIP mer nyttig enn delingsdialogen. */
   private canShareFiles(files: File[]): boolean {
     if (typeof navigator === 'undefined' || typeof navigator.share !== 'function' || !files.length) return false
     const phone = isAppleMobile() || /Android/i.test(navigator.userAgent)
@@ -947,7 +947,7 @@ class Engine implements KomaEngine {
     const { files } = prepared
     if (prepared.canShare) {
       try {
-        // Called before any await so the tap's user activation is still valid.
+        // Kalles før noen await, så trykkets brukeraktivering fortsatt gjelder.
         await navigator.share({ files })
         return 'shared'
       } catch (error) {

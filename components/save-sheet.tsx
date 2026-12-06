@@ -47,13 +47,13 @@ export function SaveSheet({
     }
   }, [engine, open, attempt])
 
-  // Must call deliver synchronously from the click (share needs user activation).
+  // deliver må kalles direkte fra klikket (deling krever brukeraktivering).
   const deliver = (prepared: PreparedExport) => {
     engine
       .deliver(prepared)
       .then((result) => {
         if (result === 'cancelled') return
-        setPhase({ kind: 'done', label: result === 'shared' ? 'Shared' : 'Saved' })
+        setPhase({ kind: 'done', label: result === 'shared' ? 'Delt' : 'Lagret' })
         closeTimer.current = window.setTimeout(onClose, 1200)
       })
       .catch(() => setPhase({ kind: 'error' }))
@@ -62,18 +62,18 @@ export function SaveSheet({
   const count = phase.kind === 'ready' ? phase.prepared.files.length : 0
 
   return (
-    <BottomSheet open={open} onClose={onClose} title="Save">
+    <BottomSheet open={open} onClose={onClose} title="Lagre">
       <div className="flex flex-col gap-4 pb-2" aria-live="polite">
         {phase.kind === 'preparing' ? (
           <>
             <div className="flex min-h-11 items-center gap-3 text-base">
               <Spinner className="text-shu" />
               <span className="tabular">
-                {phase.total > 0 ? `Preparing ${phase.done} / ${phase.total}` : 'Preparing'}
+                {phase.total > 0 ? `Forbereder ${phase.done} / ${phase.total}` : 'Forbereder'}
               </span>
             </div>
             <ActionButton variant="outline" onClick={onClose}>
-              Cancel
+              Avbryt
             </ActionButton>
           </>
         ) : null}
@@ -81,10 +81,10 @@ export function SaveSheet({
           <>
             <ActionButton className="h-14 text-lg" onClick={() => deliver(phase.prepared)}>
               {phase.prepared.canShare
-                ? `Share ${count} ${count === 1 ? 'image' : 'images'}`
+                ? `Del ${count} ${count === 1 ? 'bilde' : 'bilder'}`
                 : count > 1
-                  ? 'Download ZIP'
-                  : 'Download'}
+                  ? 'Last ned ZIP'
+                  : 'Last ned'}
             </ActionButton>
             <p className="tabular text-center text-sm text-ink-soft">
               {formatBytes(phase.prepared.totalBytes)}
@@ -94,9 +94,9 @@ export function SaveSheet({
         {phase.kind === 'error' ? (
           <>
             <p role="alert" className="text-base text-destructive">
-              Could not prepare images.
+              Kunne ikke forberede bildene.
             </p>
-            <ActionButton onClick={() => setAttempt((n) => n + 1)}>Try again</ActionButton>
+            <ActionButton onClick={() => setAttempt((n) => n + 1)}>Prøv igjen</ActionButton>
           </>
         ) : null}
         {phase.kind === 'done' ? (

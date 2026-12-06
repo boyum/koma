@@ -20,7 +20,7 @@ const STORAGE_KEY = 'koma.columns'
 const MIN_COLUMNS = 2
 const GAP = 2
 const ROWS_PER_CHUNK = 4
-/** Smallest cell width (px) that still shows the time label. */
+/** Minste rutebredde (px) som fortsatt viser tidsangivelsen. */
 const LABEL_MIN_WIDTH = 72
 
 function maxColumns(): number {
@@ -35,7 +35,7 @@ function defaultColumns(): number {
   return 6
 }
 
-/** Persisted column count (2–6 on touch, 2–8 with a mouse). Client-only. */
+/** Lagret antall kolonner (2–6 på touch, 2–8 med mus). Bare klient. */
 export function useColumns(): [number, (columns: number) => void] {
   const [columns, setColumns] = useState<number>(() => {
     const stored = Number(window.localStorage.getItem(STORAGE_KEY))
@@ -48,13 +48,13 @@ export function useColumns(): [number, (columns: number) => void] {
     try {
       window.localStorage.setItem(STORAGE_KEY, String(clamped))
     } catch {
-      /* private mode */
+      /* privat modus */
     }
   }, [])
   return [columns, set]
 }
 
-/** Collects which cells are on screen and reports them, debounced. */
+/** Samler rutene som er synlige og melder dem inn, med debounce. */
 class Visibility {
   private io: IntersectionObserver | null = null
   private visible = new Set<FrameKey>()
@@ -101,7 +101,7 @@ class Visibility {
 }
 
 type CellItem = { cell: Cell; index: number; picked: boolean }
-/** A video, or a run of consecutive photos shown as one section. */
+/** En video, eller en rekke påfølgende foto vist som én seksjon. */
 type Group = { key: string; sources: Source[]; isPhoto: boolean; items: CellItem[] }
 
 const GridCell = memo(function GridCell({
@@ -131,13 +131,13 @@ const GridCell = memo(function GridCell({
     },
     [tracker],
   )
-  const label = isPhoto ? 'Photo' : formatTime(cell.time)
+  const label = isPhoto ? 'Foto' : formatTime(cell.time)
   return (
     <button
       ref={ref}
       type="button"
       data-key={cell.key}
-      aria-label={`${label}${cell.suggested ? ', suggested' : ''}${picked ? ', picked' : ''}`}
+      aria-label={`${label}${cell.suggested ? ', foreslått' : ''}${picked ? ', valgt' : ''}`}
       onClick={() => onOpen(index)}
       style={{ aspectRatio: aspect }}
       className="relative block w-full overflow-hidden bg-paper-2 outline-offset-[-2px]"
@@ -188,7 +188,7 @@ export function SheetGrid({
 }: {
   engine: KomaEngine
   sources: Source[]
-  /** Cells currently shown (already filtered). */
+  /** Rutene som vises nå (allerede filtrert). */
   cells: Cell[]
   picks: FrameKey[]
   columns: number
@@ -203,7 +203,7 @@ export function SheetGrid({
   const tracker = useMemo(() => new Visibility((keys) => engine.prioritize(keys)), [engine])
   useEffect(() => () => tracker.dispose(), [tracker])
 
-  // Latest values for native listeners
+  // Nyeste verdier til native lyttere
   const columnsRef = useRef(columns)
   const changeRef = useRef(onColumnsChange)
   const cellsRef = useRef(cells)
@@ -228,7 +228,7 @@ export function SheetGrid({
     return () => ro.disconnect()
   }, [])
 
-  // Pinch (touch), ctrl/cmd + wheel, +/- keys
+  // Klyp (touch), ctrl/cmd + hjul, tastene +/-
   useEffect(() => {
     const el = rootRef.current
     if (!el) return
@@ -339,14 +339,14 @@ export function SheetGrid({
     >
       {groups.map(({ key, sources: groupSources, isPhoto, items }) => {
         const source = groupSources[0]
-        // Photos have mixed orientations, so they share a square tile.
+        // Foto har ulik orientering, så de deles på en kvadratisk rute.
         const aspect = isPhoto
           ? 1
           : source.width > 0 && source.height > 0
             ? source.width / source.height
             : 16 / 9
-        const title = isPhoto ? 'Photos' : source.name
-        const removeLabel = isPhoto ? `Remove ${groupSources.length} photos` : `Remove ${source.name}`
+        const title = isPhoto ? 'Foto' : source.name
+        const removeLabel = isPhoto ? `Fjern ${groupSources.length} foto` : `Fjern ${source.name}`
         const rowHeight = cellWidth / aspect + GAP
         const chunks: CellItem[][] = []
         for (let i = 0; i < items.length; i += chunkSize) chunks.push(items.slice(i, i + chunkSize))
@@ -395,12 +395,12 @@ export function SheetGrid({
         open={removing !== null}
         title={
           !removing
-            ? 'Remove?'
+            ? 'Fjerne?'
             : removing.length === 1
-              ? `Remove ${removing[0].name}?`
-              : `Remove ${removing.length} photos?`
+              ? `Fjerne ${removing[0].name}?`
+              : `Fjerne ${removing.length} foto?`
         }
-        confirmLabel="Remove"
+        confirmLabel="Fjern"
         onClose={() => setRemoving(null)}
         onConfirm={() => {
           if (removing) for (const item of removing) engine.removeSource(item.id)

@@ -5,8 +5,8 @@ import { useRef } from 'react'
 const PX_PER_FRAME = 10
 
 /**
- * Horizontal touch strip. Dragging left moves forward in time (the ticks follow the finger),
- * ~10px per frame, relative to the frame the drag started on.
+ * Horisontal berøringsstripe. Å dra mot venstre går framover i tid (tikkene følger fingeren),
+ * ca. 10 px per bilde, regnet fra bildet draget startet på.
  */
 export function ScrubStrip({
   frame,
@@ -31,14 +31,14 @@ export function ScrubStrip({
     onScrubbing(false)
   }
 
-  // Ticks live in a wide layer; only the sub-100px phase needs to move.
+  // Tikkene ligger i et bredt lag; bare fasen under 100 px må flyttes.
   const phase = -(((frame % 10) + 10) % 10) * PX_PER_FRAME
 
   return (
     <div
       role="slider"
       tabIndex={0}
-      aria-label="Scrub frames"
+      aria-label="Bla gjennom bilder"
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={frame}

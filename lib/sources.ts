@@ -21,7 +21,7 @@ export function classifyFile(file: File): FileKind {
 
 export const sourceIdOf = (file: File) => `${file.name}:${file.size}:${file.lastModified}`
 
-/** Browsers (and iOS share) want a real MIME type; HEIC files often have none. */
+/** Nettlesere (og iOS-deling) vil ha en ekte MIME-type; HEIC-filer mangler ofte en. */
 export function mimeOf(file: File): string {
   if (file.type) return file.type
   const ext = file.name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase()
@@ -38,12 +38,12 @@ export function mimeOf(file: File): string {
 
 export function videoErrorReason(file: File): string {
   if (/\.(mkv|avi|ogv)$/i.test(file.name)) {
-    return "Can't play this format here. Convert it to MP4 (H.264)."
+    return "Kan ikke spille av dette formatet her. Konverter til MP4 (H.264)."
   }
   if (/\.(mov|mp4|m4v)$/i.test(file.name) || /quicktime|mp4/.test(file.type)) {
-    return "Can't play this video here (likely HEVC). Open it in Safari or export it as H.264."
+    return "Kan ikke spille av videoen her (sannsynligvis HEVC). Åpne den i Safari eller eksporter som H.264."
   }
-  return "Can't play this video here. Export it as H.264 MP4."
+  return "Kan ikke spille av videoen her. Eksporter som H.264 MP4."
 }
 
 export type VideoProbe = {
@@ -54,7 +54,7 @@ export type VideoProbe = {
   frameCount: number
 }
 
-/** Reads metadata and frame rate with a throwaway video element. Rejects if the video cannot be decoded. */
+/** Leser metadata og bildefrekvens med et midlertidig video-element. Avviser hvis videoen ikke kan dekodes. */
 export async function probeVideo(file: File): Promise<VideoProbe> {
   const url = URL.createObjectURL(file)
   const video = createHiddenVideo(url)
@@ -64,7 +64,7 @@ export async function probeVideo(file: File): Promise<VideoProbe> {
       onError = () => reject(new Error('decode'))
       video.addEventListener('error', onError)
     })
-    // Rejection on `failed` after the race settles must not become unhandled.
+    // Avvisning på `failed` etter at racet er avgjort må ikke bli ubehandlet.
     failed.catch(() => {})
     const meta = await Promise.race([readVideoMeta(video), failed])
     video.removeEventListener('error', onError)
@@ -109,7 +109,7 @@ async function decodeViaImg(file: File): Promise<ImageBitmap> {
   }
 }
 
-/** Decodes a still with EXIF orientation applied. HEIC falls back to a lazily loaded wasm decoder. */
+/** Dekoder et foto med EXIF-orientering anvendt. HEIC faller tilbake til en lazy-lastet wasm-dekoder. */
 export async function decodeStill(file: File): Promise<ImageBitmap> {
   try {
     return await createImageBitmap(file, { imageOrientation: 'from-image' })
@@ -125,6 +125,6 @@ export async function decodeStill(file: File): Promise<ImageBitmap> {
 
 export function stillErrorReason(file: File): string {
   return isHeicFile(file)
-    ? "Can't open this HEIC photo. Export it as JPEG and add it again."
-    : "Can't open this image. Try JPEG or PNG."
+    ? "Kan ikke åpne HEIC-fotoet. Eksporter det som JPEG og legg det til på nytt."
+    : "Kan ikke åpne bildet. Prøv JPEG eller PNG."
 }

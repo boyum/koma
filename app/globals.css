@@ -8,7 +8,7 @@
   --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 
-  /* Traditional Japanese colours (和色) */
+  /* Tradisjonelle japanske farger (和色) */
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
   --color-ink: var(--ink);
@@ -49,22 +49,22 @@
 :root {
   color-scheme: light;
 
-  /* 白練 shironeri — warm paper */
+  /* 白練 shironeri – varmt papir */
   --paper: #fcfaf3;
-  /* 鳥の子色 torinoko — deeper paper for wells */
+  /* 鳥の子色 torinoko – mørkere papir til fordypninger */
   --paper-2: #f3eddd;
-  /* 藍鼠 ainezu — indigo ink */
+  /* 藍鼠 ainezu – indigoblekk */
   --ink: #22304a;
   --ink-soft: #5f6d86;
-  /* 朱色 shu-iro — vermilion */
+  /* 朱色 shu-iro – sinoberrød */
   --shu: #eb6101;
-  /* 山吹色 yamabuki-iro — golden yellow */
+  /* 山吹色 yamabuki-iro – gyllengul */
   --yamabuki: #f8b500;
-  /* 若竹色 wakatake-iro — young bamboo */
+  /* 若竹色 wakatake-iro – ung bambus */
   --wakatake: #68be8d;
-  /* 紺青 konjo — the dark stage the video sits on */
+  /* 紺青 konjo – den mørke scenen videoen ligger på */
   --stage: #16233a;
-  /* 灰桜 haizakura — hairline */
+  /* 灰桜 haizakura – hårfin strek */
   --line: #e2d9c3;
 
   --background: var(--paper);

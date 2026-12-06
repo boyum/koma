@@ -13,21 +13,21 @@ const DOUBLE_TAP_DIST = 32
 type Mode = 'idle' | 'pending' | 'swipe' | 'dismiss' | 'pan' | 'pinch' | 'ignore'
 
 export type GestureOptions = {
-  /** Receives pointer events. Its parent gets the fading backdrop colour while dragging down. */
+  /** Mottar pekerhendelser. Forelderen får den uttonede bakgrunnsfargen når man drar nedover. */
   stageRef: RefObject<HTMLElement | null>
-  /** Moved by swipe / dismiss. */
+  /** Flyttes ved sveip og lukking. */
   slideRef: RefObject<HTMLElement | null>
-  /** Zoom + pan transform. */
+  /** Transformasjon for zoom og panorering. */
   zoomRef: RefObject<HTMLElement | null>
-  /** Width / height of the displayed image. */
+  /** Bredde / høyde på bildet som vises. */
   getAspect: () => number
   canNavigate: (dir: 1 | -1) => boolean
-  /** Called after the exit animation (or immediately with reduced motion). */
+  /** Kalles etter utgangsanimasjonen (eller straks ved redusert bevegelse). */
   onNavigate: (dir: 1 | -1) => void
   onClose: () => void
-  /** Single tap (after the double-tap window). */
+  /** Enkelttrykk (etter vinduet for dobbelttrykk). */
   onTap: () => void
-  /** True when zoomed past the full-resolution threshold. */
+  /** Sann når zoomet forbi terskelen for full oppløsning. */
   onZoomedChange: (zoomed: boolean) => void
 }
 
@@ -222,7 +222,7 @@ export function useGestures(options: GestureOptions) {
       try {
         stage.setPointerCapture(e.pointerId)
       } catch {
-        // pointer may already be gone
+        // pekeren kan allerede være borte
       }
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()]
@@ -331,7 +331,7 @@ export function useGestures(options: GestureOptions) {
       try {
         stage.releasePointerCapture(e.pointerId)
       } catch {
-        // already released
+        // allerede sluppet
       }
 
       if (mode === 'pinch') {

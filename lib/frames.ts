@@ -34,8 +34,8 @@ export function snapFrameRate(raw: number): number {
 }
 
 /**
- * Seek target for a frame. Aiming at the middle of the frame's interval keeps
- * rounding at the boundary from landing us on the neighbouring frame.
+ * Søkemål for et bilde. Å sikte midt i bildets intervall hindrer at avrunding
+ * ved grensen havner på nabobildet.
  */
 export function frameToTime(frame: number, fps: number, duration: number): number {
   const target = (frame + 0.5) / fps
@@ -98,17 +98,17 @@ export function waitForEvent(target: EventTarget, event: string, timeout = 8000)
 
 export async function readVideoMeta(video: HTMLVideoElement) {
   if (video.readyState < 1) {
-    // iOS Safari ignores preload="auto" and can sit at readyState 0 until the
-    // element is nudged, so ask for the data explicitly before waiting.
+    // iOS Safari ignorerer preload="auto" og kan bli stående på readyState 0 til
+    // elementet dyttes til, så be om dataene eksplisitt før vi venter.
     try {
       video.load()
     } catch {
-      /* ignore */
+      /* ignorer */
     }
     await waitForEvent(video, 'loadedmetadata', 12000)
   }
 
-  // Some containers report Infinity until the browser has probed the end.
+  // Noen containere oppgir Infinity til nettleseren har undersøkt slutten.
   if (!Number.isFinite(video.duration) || video.duration <= 0) {
     await new Promise<void>((resolve) => {
       let settled = false
@@ -155,8 +155,8 @@ export async function readVideoMeta(video: HTMLVideoElement) {
 }
 
 /**
- * Measures the real frame interval by sampling presentation timestamps during a
- * short muted playback. Returns null when the browser cannot report them.
+ * Måler det faktiske bildeintervallet ved å lese presentasjonstidsstempler under en
+ * kort avspilling uten lyd. Returnerer null når nettleseren ikke kan oppgi dem.
  */
 export async function detectFrameRate(video: HTMLVideoElement): Promise<number | null> {
   const probe = video as FrameCallbackVideo
@@ -199,7 +199,7 @@ export async function detectFrameRate(video: HTMLVideoElement): Promise<number |
   try {
     video.currentTime = resumeAt
   } catch {
-    /* ignore */
+    /* ignorer */
   }
 
   if (stamps.length < 4) return null
@@ -251,10 +251,10 @@ export function encodeCanvas(
       settled = true
       if (timer) clearTimeout(timer)
       if (blob) resolve(blob)
-      else reject(new Error('Frame could not be encoded'))
+      else reject(new Error('Kunne ikke kode bildet'))
     }
-    // iOS Safari can leave toBlob's callback pending on large canvases, which
-    // stalls a batch export forever. Fall back to a synchronous data URL.
+    // iOS Safari kan la toBlob-callbacken henge på store canvas, og det stopper en
+    // batch-eksport for alltid. Fall tilbake til en synkron data-URL.
     timer = setTimeout(() => {
       try {
         settle(dataUrlToBlob(canvas.toDataURL(format, quality)))
@@ -273,8 +273,8 @@ export function encodeCanvas(
 let hiddenHost: HTMLDivElement | null = null
 
 /**
- * iOS Safari only decodes video that is laid out at a real size, so the host is
- * fixed and pushed off-screen rather than display:none / opacity:0.
+ * iOS Safari dekoder bare video som er lagt ut i en reell størrelse, så verten er
+ * fast og skjøvet utenfor skjermen i stedet for display:none / opacity:0.
  */
 export function createHiddenVideo(url: string): HTMLVideoElement {
   if (!hiddenHost || !hiddenHost.isConnected) {
@@ -305,15 +305,15 @@ export function destroyHiddenVideo(video: HTMLVideoElement) {
     video.removeAttribute('src')
     video.load()
   } catch {
-    /* ignore */
+    /* ignorer */
   }
   video.remove()
 }
 
 /**
- * Serialises seek-and-capture work against a single video element. Every grab
- * waits for the previous one so the decoder is never asked for two frames at
- * once, which is what makes batch export reliable.
+ * Setter hente-jobber i kø mot ett enkelt video-element. Hver henting venter på den
+ * forrige, så dekoderen aldri bes om to bilder samtidig, og det gjør batch-eksport
+ * pålitelig.
  */
 export function createFrameGrabber(video: HTMLVideoElement) {
   const canvas = document.createElement('canvas')
@@ -344,11 +344,10 @@ export function createFrameGrabber(video: HTMLVideoElement) {
           resolve()
         }
         const onSeeked = () => {
-          // iOS Safari fires `seeked` before the new frame reaches the
-          // compositor, so painting immediately captures the previous frame.
-          // The presentation callback lands once the frame is actually ready.
-          // Only WebKit needs this; Chromium never fires the callback for an
-          // off-screen paused video, so waiting there just burns the timeout.
+          // iOS Safari sender `seeked` før det nye bildet når compositoren, så å tegne straks
+          // gir forrige bilde. Presentasjons-callbacken kommer når bildet faktisk er klart.
+          // Bare WebKit trenger dette; Chromium kaller den aldri for en pauset video utenfor
+          // skjermen, så å vente der bruker bare opp tidsavbruddet.
           if (needsPresentationWait() && typeof probe.requestVideoFrameCallback === 'function') {
             frameHandle = probe.requestVideoFrameCallback(() => finish())
             setTimeout(finish, 300)
@@ -378,7 +377,7 @@ export function createFrameGrabber(video: HTMLVideoElement) {
     return next
   }
 
-  /** Returns false when the video had no frame to draw. */
+  /** Returnerer false når videoen ikke hadde noe bilde å tegne. */
   function paint(maxWidth?: number): boolean {
     const sourceWidth = video.videoWidth || 1
     const sourceHeight = video.videoHeight || 1
@@ -398,8 +397,8 @@ export function createFrameGrabber(video: HTMLVideoElement) {
     seek,
     enqueue,
     /**
-     * Seeks, paints at maxWidth and hands the shared canvas to `use`. The canvas
-     * is reused by the next grab, so `use` must finish with it before returning.
+     * Søker, tegner med maxWidth og gir det delte canvaset til `use`. Canvaset gjenbrukes
+     * av neste henting, så `use` må være ferdig med det før den returnerer.
      */
     grab<T>(
       frame: number,
@@ -410,7 +409,7 @@ export function createFrameGrabber(video: HTMLVideoElement) {
     ): Promise<T> {
       return enqueue(async () => {
         await seek(frameToTime(frame, fps, duration))
-        if (!paint(maxWidth)) throw new Error('No frame available')
+        if (!paint(maxWidth)) throw new Error('Ingen bilder tilgjengelig')
         return use(canvas)
       })
     },
@@ -434,7 +433,7 @@ export function createFrameGrabber(video: HTMLVideoElement) {
         return canvas.toDataURL('image/jpeg', 0.72)
       })
     },
-    /** Frees the canvas backing store (large canvases are not reclaimed promptly on iOS). */
+    /** Frigjør canvasets minne (store canvas frigjøres ikke raskt på iOS). */
     release() {
       canvas.width = 0
       canvas.height = 0
@@ -443,9 +442,9 @@ export function createFrameGrabber(video: HTMLVideoElement) {
 }
 
 /**
- * The strip only ever shows a window of frames, so a 600-frame clip never
- * becomes 600 thumbnails. The window is centred on the playhead and snapped to
- * the current step so the frame numbers stay round.
+ * Stripen viser bare et vindu av bildene, så en klipp på 600 bilder aldri blir
+ * 600 miniatyrer. Vinduet er sentrert på avspillingshodet og låst til gjeldende
+ * steg, så bildenumrene forblir runde.
  */
 export function computeWindow(frame: number, count: number, step: number, frameCount: number) {
   const span = (count - 1) * step
